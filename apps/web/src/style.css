@@ -181,7 +181,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, canvas:focus-visible
   mix-blend-mode:screen;
 }
 .board{filter:drop-shadow(0 2px 3px rgba(0,0,0,.2))}
-.effects-canvas{contain:strict;will-change:contents}
+.effects-canvas{contain:paint}
 .game-card,.tools,.booster,.move-box,.progress-line{backdrop-filter:blur(7px)}
 @media(max-width:850px){
   .app{background-attachment:scroll,scroll,scroll}
