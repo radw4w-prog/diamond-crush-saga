@@ -66,3 +66,76 @@ main,.focus-mode main{margin:0;width:100%;height:100%;min-width:0;display:flex;f
 .modal,.intro-card,.result{background:linear-gradient(155deg,#263658,#121b35);border:2px solid #8ba9cc;color:#eaf4ff;box-shadow:0 22px 65px #000c}.modal h2,.card h3{color:#f7fbff}.modal>p{color:#b8c9de}.modal-kicker{color:#dec38d}.close{color:#d8e9fa}.modal input{background:#0b152a;color:#fff;border-color:#5f789c}.setting{color:#e3f1ff;border-color:#415579}.setting button,.secondary,.map-more{background:#253958;border-color:#6b89aa;color:#e2f3ff}.levels{background:#1e3955;border-color:#718ca9}.map-modal{background:linear-gradient(145deg,#263653,#111a32)}.map-modal .levels{background:linear-gradient(160deg,#203c52,#142c46 45%,#1c2946);border-color:#728aa7}.map-modal .levels:before{border-color:#d2bd82;filter:drop-shadow(0 2px #402c24)}.map-modal .levels button{background:linear-gradient(#5276a3,#254266);border-color:#c4ddf3;box-shadow:0 4px 0 #10233f,0 7px 12px #0009}.map-modal .levels button.chosen{background:linear-gradient(#cfa365,#865688)}.map-modal .levels button.cleared-node{background:linear-gradient(#4cba9c,#27665e)}.map-modal .map-more{background:#223755;border-color:#647f9c;color:#e4f6ff}
 .intro-goals div,.help-list>div,.badge-item,.reward-ad-card{background:#192a49;border-color:#506c92;color:#e7f7ff}.intro-goals div,.help-list b,.badge-item b,.setting,.reward-ad-card b{color:#eaf6ff}.intro-meta,.intro-world,.help-list small,.badge-item small,.reward-ad-card p{color:#b6c9de}.ranking,.setting,.shop-item{border-color:#455b79}.ranking small,.shop-item small{color:#a5bdd1}.loading-screen{background:linear-gradient(#06102688,#060a1cdd),url('/midnight-realm.jpg') center/cover;color:#eaf6ff}.loading-title{color:#f7faff;text-shadow:0 2px #15223e,0 4px 15px #52b3df}.loading-title span,.loading-subtitle,.loading-count{color:#c4daed}.loading-track{background:#14233f;border-color:#91b3d2}
 @media(max-width:850px){.board-shell{box-shadow:0 4px 0 #0c152e,0 9px 19px #0009}.booster{box-shadow:0 3px 0 #080f22}.app *{backdrop-filter:none!important}}
+
+
+/* Premium V1 — Crystal Isles finish: layered materials, accessible controls, restrained motion. */
+:root {
+  --vip-ice: #b8e9ff;
+  --vip-gold: #f0d39a;
+  --vip-violet: #b99bf2;
+  --vip-panel: #111d36;
+  --vip-line: #7898bc;
+}
+button, a, input { -webkit-tap-highlight-color: transparent; }
+button:focus-visible, a:focus-visible, input:focus-visible, canvas:focus-visible {
+  outline: 2px solid var(--vip-ice);
+  outline-offset: 3px;
+}
+.game-card {
+  background: linear-gradient(145deg, #1a2b4be8 0%, #0c1730f2 72%) !important;
+  border: 1px solid #9fc5e36b !important;
+  box-shadow: 0 18px 48px #02081799, inset 0 1px #e4f6ff20 !important;
+}
+.level-heading, .progress-line, .move-box, .tools, .booster {
+  backdrop-filter: blur(8px);
+}
+.level-heading { border-color: #9dc8e7 !important; }
+.level-heading h2 { letter-spacing: .01em; }
+.move-box strong { text-shadow: 0 0 16px #b58aff66; }
+.progress-line { border-color: #8db4d4 !important; }
+.score-track { overflow: visible; }
+.score-track i { box-shadow: 0 0 10px #54d9ff99, 0 0 22px #a77cff55; }
+.board-shell {
+  position: relative;
+  isolation: isolate;
+  border-color: #c1e7f4 !important;
+  box-shadow: 0 5px 0 #09152d, 0 12px 28px #000b, inset 0 1px 0 #ffffff66 !important;
+}
+.board-shell:after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1px solid #d5f4ff35;
+  border-radius: 13px;
+  pointer-events: none;
+  z-index: 1;
+}
+.board { position: relative; z-index: 0; }
+.tools { border-color: #7898bc !important; }
+.tool-icon { transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
+.tools button:not(:disabled):hover .tool-icon {
+  transform: translateY(-2px);
+  border-color: var(--vip-gold);
+  box-shadow: 0 0 15px #8bdfff44;
+}
+.booster { transition: transform .18s ease, border-color .18s ease, filter .18s ease; }
+.booster:not(:disabled):hover { filter: brightness(1.12); }
+.booster.armed { border-color: var(--vip-gold) !important; box-shadow: 0 0 0 1px #f0d39a55, 0 0 18px #b99bf255; }
+.resource { border-color: #83a8cb !important; }
+.coin { box-shadow: 0 0 10px #f4d17a55; }
+.modal { box-shadow: 0 28px 90px #000d, inset 0 1px #e8f5ff22 !important; }
+.primary { box-shadow: 0 4px 0 #392c5d, 0 8px 18px #0006; }
+.primary:not(:disabled):hover { filter: brightness(1.1); transform: translateY(-1px); }
+@media (max-width: 850px) {
+  .game-card { border-radius: 16px; }
+  .board-shell:after { inset: 2px; }
+  .tools { backdrop-filter: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
