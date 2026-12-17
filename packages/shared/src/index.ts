@@ -1,0 +1,64 @@
+export type Gem = { id:number; kind:number; special?:'laser'|'laserV'|'bomb'|'burst'|'nova'; ice?:number; cage?:boolean };
+export type Board = Gem[][];
+export type Pos = {r:number;c:number};
+export type Level = {number:number;seed:number;size:number;moves:number;target:number;hard:boolean;timeLimit:number|null;reward:number;obstacles:number};
+export function levelFor(n:number):Level { n=Math.max(1,Math.floor(n)); const hard=n%10===0; const phase=(n-1)%10; const base=25+Math.min(5,Math.floor(n/20))-Math.floor(phase/3); return {number:n,seed:(n*2654435761)>>>0,size:n<10?7:hard&&n>=30?9:8,moves:hard?Math.max(12,Math.floor((base+1)*.7)):base,target:900+n*220+(hard?1200:0),hard,timeLimit:hard&&n%20===0?120:null,reward:hard?100:50,obstacles:n<4?0:Math.min(hard?14:8,Math.floor(n/3))}; }
+export function rng(seed:number):()=>number { let x=seed>>>0||1; return ()=>{x^=x<<13;x^=x>>>17;x^=x<<5;return (x>>>0)/4294967296;}; }
+type MatchGroup = {cells:Pos[]; horizontal:number; vertical:number};
+const key=(p:Pos)=>`${p.r},${p.c}`;
+/** Groups overlapping runs, keeping unrelated simultaneous matches separate. */
+export function matchGroups(b:Board):MatchGroup[] {
+ const n=b.length, runs:{cells:Pos[]; horizontal:number; vertical:number}[]=[];
+ for(let r=0;r<n;r++)for(let c=0;c<n;){let end=c+1;while(end<n&&b[r][end].kind===b[r][c].kind)end++;if(end-c>=3)runs.push({cells:Array.from({length:end-c},(_,i)=>({r,c:c+i})),horizontal:end-c,vertical:0});c=end;}
+ for(let c=0;c<n;c++)for(let r=0;r<n;){let end=r+1;while(end<n&&b[end][c].kind===b[r][c].kind)end++;if(end-r>=3)runs.push({cells:Array.from({length:end-r},(_,i)=>({r:r+i,c})),horizontal:0,vertical:end-r});r=end;}
+ const groups:MatchGroup[]=[];
+ for(const run of runs){let merged={...run,cells:[...run.cells]};for(let i=groups.length-1;i>=0;i--){if(groups[i].cells.some(p=>merged.cells.some(q=>key(p)===key(q)))){const other=groups.splice(i,1)[0];merged={cells:[...merged.cells,...other.cells.filter(p=>!merged.cells.some(q=>key(p)===key(q)))],horizontal:Math.max(merged.horizontal,other.horizontal),vertical:Math.max(merged.vertical,other.vertical)};i=groups.length;}}groups.push(merged)}return groups;
+}
+export function matches(b:Board):Set<string> { return new Set(matchGroups(b).flatMap(g=>g.cells.map(key))); }
+export function swap(b:Board,a:Pos,z:Pos):Board {const copy=b.map(row=>row.map(g=>({...g}))); [copy[a.r][a.c],copy[z.r][z.c]]=[copy[z.r][z.c],copy[a.r][a.c]];return copy;}
+export function validMoves(b:Board):[Pos,Pos][] {const out:[Pos,Pos][]=[],n=b.length;for(let r=0;r<n;r++)for(let c=0;c<n;c++)for(const [dr,dc] of [[0,1],[1,0]]){const rr=r+dr,cc=c+dc;if(rr<n&&cc<n&&!b[r][c].cage&&!b[rr][cc].cage){const x=swap(b,{r,c},{r:rr,c:cc});if(matches(x).size||b[r][c].special&&b[rr][cc].special)out.push([{r,c},{r:rr,c:cc}]);}}return out;}
+export function makeBoard(level:Level):Board {const random=rng(level.seed);let id=0;for(let attempt=0;attempt<200;attempt++){const b:Board=[];for(let r=0;r<level.size;r++){b[r]=[];for(let c=0;c<level.size;c++){let kind=Math.floor(random()*6);while((c>=2&&b[r][c-1].kind===kind&&b[r][c-2].kind===kind)||(r>=2&&b[r-1][c].kind===kind&&b[r-2][c].kind===kind))kind=(kind+1)%6;b[r][c]={id:id++,kind};}}if(validMoves(b).length){const slots=Array.from({length:level.size*level.size},(_,i)=>i);for(let i=0;i<Math.min(level.obstacles,slots.length);i++){const j=i+Math.floor(random()*(slots.length-i));[slots[i],slots[j]]=[slots[j],slots[i]];const r=Math.floor(slots[i]/level.size),c=slots[i]%level.size;b[r][c].ice=level.hard&&i%3===0?2:1;}return b;}}throw Error('Unable to generate playable board');}
+export type Goal={type:'score'|'collect'|'ice'|'combo';target:number;kind?:number};
+export function goalsFor(l:Level):Goal[]{const goals:Goal[]=[{type:'score',target:l.target}];if(l.hard||l.number>=3&&l.number%3===0)goals.push({type:'collect',kind:l.number%6,target:Math.min(24,8+Math.floor(l.number/4))});if(l.obstacles>0&&(l.hard||l.number>=4&&l.number%3===1))goals.push({type:'ice',target:Math.min(l.obstacles,l.size*l.size)});if(!l.hard&&l.number>=5&&l.number%3===2)goals.push({type:'combo',target:l.number<10?1:2});return goals;}
+/** Shuffle the existing gems without losing obstacles or special pieces. */
+export function shuffleBoard(board:Board,seed:number):Board|null{const random=rng(seed),n=board.length,items=board.flat().map(g=>({...g}));for(let attempt=0;attempt<500;attempt++){for(let i=items.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[items[i],items[j]]=[items[j],items[i]]}const candidate=Array.from({length:n},(_,r)=>items.slice(r*n,(r+1)*n).map(g=>({...g})));if(!matches(candidate).size&&validMoves(candidate).length)return candidate}return null;}
+export type EffectEvent={hits:Pos[];activated:{pos:Pos;special:NonNullable<Gem['special']>}[];created:{id:number;special:NonNullable<Gem['special']>}[]};
+export type ResolveResult={board:Board;score:number;cleared:number;combos:number;frames:Board[];effects:EffectEvent[];clearedByKind:number[];iceBroken:number};
+/** Resolve all cascades. Passing swapped special positions triggers their combined effect. */
+export function resolveBoard(input:Board,seed:number,preferred?:Pos,specialCombo?:[Pos,Pos],temporary?:{id:number;original:Gem['special']}):ResolveResult {
+ let b=input.map(row=>row.map(g=>({...g}))),score=0,cleared=0,combos=0,iceBroken=0;const clearedByKind=[0,0,0,0,0,0];
+ const random=rng(seed),n=b.length,frames:Board[]=[],effects:EffectEvent[]=[];let id=Math.max(...b.flat().map(g=>g.id))+1;
+ for(let loops=0;loops<50;loops++){
+  const groups=matchGroups(b),marked=new Set(groups.flatMap(g=>g.cells.map(key)));const activated:EffectEvent['activated']=[],created:EffectEvent['created']=[];
+  if(loops===0&&specialCombo){for(const p of specialCombo)marked.add(key(p));}
+  if(!marked.size)break;combos++;
+  const creations:{pos:Pos;special:NonNullable<Gem['special']>}[]=[];
+  for(const group of groups){let special:Gem['special'];const max=Math.max(group.horizontal,group.vertical);
+   if(max>=6)special='nova';else if(max>=5)special='bomb';else if(group.horizontal>=3&&group.vertical>=3)special='burst';else if(max>=4)special=group.horizontal>=4?'laser':'laserV';
+   if(special){const pos=(loops===0&&preferred&&group.cells.some(p=>key(p)===key(preferred))?preferred:group.cells.find(p=>!b[p.r][p.c].special&&!b[p.r][p.c].ice&&!b[p.r][p.c].cage))||group.cells[0];creations.push({pos,special});}
+  }
+  // Queue allows specials reached by another special to fire as well.
+  const queue=[...marked],processed=new Set<string>();
+  while(queue.length){const k=queue.shift()!;if(processed.has(k))continue;processed.add(k);const [r,c]=k.split(',').map(Number),g=b[r][c];if(!g.special)continue;activated.push({pos:{r,c},special:g.special});
+   const add=(rr:number,cc:number)=>{if(rr>=0&&rr<n&&cc>=0&&cc<n){const k2=`${rr},${cc}`;if(!marked.has(k2)){marked.add(k2);queue.push(k2)}}};
+   if(g.special==='laser'||g.special==='burst')for(let j=0;j<n;j++)add(r,j);
+   if(g.special==='laserV'||g.special==='burst')for(let i=0;i<n;i++)add(i,c);
+   if(g.special==='bomb')for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++)add(r+dr,c+dc);
+   if(g.special==='nova')for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(b[i][j].kind===g.kind)add(i,j);
+  }
+  const removed=new Set<string>();for(const k of marked){const [r,c]=k.split(',').map(Number),g=b[r][c];if(g.ice){g.ice--;if(!g.ice){delete g.ice;iceBroken++}continue}if(g.cage){delete g.cage;continue}removed.add(k)}
+  for(const {pos,special} of creations){const k=key(pos);if(removed.has(k)&&!b[pos.r][pos.c].special){b[pos.r][pos.c].special=special;created.push({id:b[pos.r][pos.c].id,special});removed.delete(k)}}
+  if(loops===0&&temporary){const gem=b.flat().find(g=>g.id===temporary.id);if(gem){if(temporary.original)gem.special=temporary.original;else delete gem.special}}for(const k of removed){const [r,c]=k.split(',').map(Number);clearedByKind[b[r][c].kind]++}score+=removed.size*60*combos;cleared+=removed.size;
+  for(let c=0;c<n;c++){const col:Gem[]=[];for(let r=n-1;r>=0;r--)if(!removed.has(`${r},${c}`))col.push(b[r][c]);while(col.length<n)col.push({id:id++,kind:Math.floor(random()*6)});for(let r=n-1;r>=0;r--)b[r][c]=col[n-1-r]}
+  frames.push(b.map(row=>row.map(g=>({...g}))));effects.push({hits:[...marked].map(k=>{const [r,c]=k.split(',').map(Number);return {r,c}}),activated,created});
+ }
+ return {board:b,score,cleared,combos,frames,effects,clearedByKind,iceBroken};
+}
+export type Booster='hammer'|'laser'|'nova';
+/** A booster consumes no move. A hammer hits one cell, laser a row, and nova all gems of the selected colour. */
+export function activateBooster(board:Board,target:Pos,type:Booster,seed:number):ResolveResult {
+ const n=board.length;if(target.r<0||target.r>=n||target.c<0||target.c>=n)throw Error('Booster target outside board');
+ const clone=board.map(row=>row.map(g=>({...g})));const gem=clone[target.r][target.c];
+ if(type==='laser')gem.special='laser';if(type==='nova')gem.special='nova';
+ return resolveBoard(clone,seed,undefined,[target,target],type==='hammer'?undefined:{id:gem.id,original:board[target.r][target.c].special});
+}

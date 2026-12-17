@@ -1,0 +1,64 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+model User {
+  id String @id @default(cuid())
+  email String @unique
+  passwordHash String
+  username String
+  role String @default("PLAYER")
+  banned Boolean @default(false)
+  coins Int @default(250)
+  diamonds Int @default(10)
+  xp Int @default(0)
+  lives Int @default(5)
+  maxLevel Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  progress LevelProgress[]
+  sessions GameSession[]
+}
+model LevelProgress {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  level Int
+  stars Int @default(0)
+  bestScore Int @default(0)
+  @@unique([userId, level])
+}
+model GameSession {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  level Int
+  score Int
+  result String
+  duration Int @default(0)
+  createdAt DateTime @default(now())
+}
+model LevelOverride {
+  level Int @id
+  config String
+  forceHard Boolean @default(false)
+  updatedAt DateTime @updatedAt
+}
+model GameConfig {
+  id Int @id @default(1)
+  shop Boolean @default(true)
+  leaderboard Boolean @default(true)
+  endless Boolean @default(true)
+  broadcast String @default("")
+  version String @default("1.0.0")
+}
+model AuditLog {
+  id String @id @default(cuid())
+  actor String
+  action String
+  details String
+  createdAt DateTime @default(now())
+}

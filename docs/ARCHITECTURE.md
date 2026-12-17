@@ -1,0 +1,15 @@
+# Arhitectură — prototip
+
+- `packages/shared`: generator de nivel determinist, reguli match-3, cascade, piese speciale, detecție mutări. Boardul inițial depinde de seed; shuffle-ul manual și completarea tablei depind de acțiunile jucătorului.
+- `apps/web`: React 18/TypeScript/Vite; Canvas 2D pentru tabla tactilă, Zustand persist pentru starea locală, Framer Motion pentru dialoguri. Interfața încearcă API-ul și poate porni ca guest fără server. Resursele PWA sunt servite din `public`.
+- `apps/api`: Express, Prisma/SQLite, autentificare JWT, validare Zod, bcrypt, rate limiter, helmet. Endpointurile admin verifică rolul în DB. În Docker, Nginx face proxy către API pe aceeași origine.
+- Conturile păstrează sesiuni și progres minim în DB; la autentificare datele serverului suprascriu progresul local. Guest nu este migrat la cont. Clasamentul folosește XP raportat în sesiuni.
+- SQLite persistă în volumul Docker. Migrarea inițială este în `apps/api/prisma/migrations`; seed-ul este idempotent.
+
+## Limitări importante
+
+Acesta este un **prototip**, nu produsul complet din caietul de sarcini. Serverul acceptă scoruri declarate de client, fără a reexecuta mutările. Nu utiliza clasamentul pentru competiții sau recompense de valoare; aplicația nu este pregătită pentru expunere publică fără audit și consolidare.
+
+Starea de joc în browser nu este sincronizată continuu cu serverul; progresul local guest nu este transferat la cont. Logout resetează progresul local curent; acesta nu este transferat la un cont. Viețile (regenerare 30 minute), recompensa zilnică și modul Survival sunt stocate doar local; nu sunt sincronizate între dispozitive și pot fi manipulate. Există patru realizări cu recompense stocate numai local; nu există inventar complet sau leaderboard săptămânal. Combinațiile de puteri declanșează efectele ambelor pietre, fără un efect unic pentru fiecare pereche. Nivelurile pot cere scor, colectare după culoare, cascade și spargerea gheții, cu obiective combinate pe hard; drop, cuști și blocatoare nu sunt implementate integral. Gheața este atașată pieselor și este simulată simplificat, nu ca obstacol fix pe celulă. Shuffle-ul păstrează piesele și obstacolele. Cele trei boostere sunt calculate în motorul partajat, dar costurile sunt deduse doar local și nu sunt sincronizate în contul serverului. Undo nu restituie costul. Timpul limitat coexistă cu numărul de mutări.
+
+Panoul admin din UI afișează doar statistici; API-ul oferă listare/editare limitată utilizatori, config și salvare nivel custom, dar nu CRUD complet, preview, analytics, CSV sau loguri complete. Feature flags sunt stocate, dar nu aplicate peste tot. Documentația Swagger este sumară și nu descrie corect toate metodele și schemele. Tema light este doar un filtru vizual; există SFX sintetizate cu Howler, dar nu există muzică de fundal. PWA și Capacitor sunt puncte de plecare, nu build Android validat. Forțarea actualizării, suportul offline și securitatea tokenurilor necesită lucrări suplimentare.
