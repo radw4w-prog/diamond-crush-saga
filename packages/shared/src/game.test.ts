@@ -31,3 +31,10 @@ describe('rope seal layers',()=>{
  it('requires two hits for a double seal and records one freed gem',()=>{const b=fixture();b[3][3].ice=2;const id=b[3][3].id;const first=activateBooster(b,{r:3,c:3},'hammer',42);expect(first.iceBroken).toBe(0);const pos=first.board.flatMap((row,r)=>row.map((g,c)=>({r,c,g}))).find(x=>x.g.id===id);expect(pos?.g.ice).toBe(1);if(!pos)throw Error('sealed gem lost');const second=activateBooster(first.board,{r:pos.r,c:pos.c},'hammer',43);expect(second.iceBroken).toBe(1);expect(second.board.flat().find(g=>g.id===id)?.ice).toBeUndefined()});
  it('preserves seals through shuffle',()=>{const b=makeBoard(levelFor(10)),out=shuffleBoard(b,123);expect(out).not.toBeNull();expect(out!.flat().filter(g=>g.ice).map(g=>[g.id,g.ice]).sort()).toEqual(b.flat().filter(g=>g.ice).map(g=>[g.id,g.ice]).sort())});
 });
+
+describe('locked gems and lava',()=>{
+ it('never suggests swapping either endpoint of a locked gem',()=>{const b=makeBoard(levelFor(1));const [a,z]=validMoves(b)[0];b[a.r][a.c].ice=1;expect(validMoves(b).some(([x,y])=>[x,y].some(p=>p.r===a.r&&p.c===a.c))).toBe(false);expect(z).toBeDefined()});
+ it('keeps locked gems fixed during shuffle',()=>{const b=makeBoard(levelFor(10));const locked=b.flatMap((row,r)=>row.flatMap((g,c)=>g.ice?[{r,c,id:g.id}]:[]));const out=shuffleBoard(b,512);expect(out).not.toBeNull();for(const p of locked)expect(out![p.r][p.c].id).toBe(p.id)});
+ it('keeps an undamaged locked gem fixed when lower gems fall',()=>{const b=fixture();b[2][3].ice=2;const id=b[2][3].id;for(let c=0;c<3;c++)b[5][c].kind=0;const out=resolveBoard(b,69);expect(out.frames[0][2][3].id).toBe(id);expect(out.frames[0][2][3].ice).toBe(2)});
+ it('lava hits the surrounding 3 by 3 area',()=>{const b=fixture();const out=activateBooster(b,{r:3,c:3},'lava',8);expect(out.effects[0].hits).toHaveLength(9);expect(out.effects[0].activated.some(e=>e.special==='bomb')).toBe(true)});
+});
