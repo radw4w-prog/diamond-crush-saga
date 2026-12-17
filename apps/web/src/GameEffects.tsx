@@ -13,7 +13,6 @@ export function GameEffects({effect,size}:{effect:EffectState|null;size:number})
     if(!ctx)return;
     const mobile=window.matchMedia('(max-width: 850px)').matches;
     const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    // Cap backing resolution: crisp on desktop, economical on mobile/older GPUs.
     const scale=Math.min(mobile?1:1.5,Math.max(1,window.devicePixelRatio||1));
     canvas.width=Math.round(size*UNIT*scale);
     canvas.height=Math.round(size*UNIT*scale);
@@ -46,7 +45,9 @@ export function GameEffects({effect,size}:{effect:EffectState|null;size:number})
       ctx.globalCompositeOperation='lighter';
 
       if(effect.phase==='impact'){
-        for(const [index,p] of effect.event.hits.entries()){
+        // Bound particle work on large cascades to keep frame time predictable.
+        const visibleHits=effect.event.hits.slice(0,mobile?12:24);
+        for(const [index,p] of visibleHits.entries()){
           const {x,y}=pos(p),radius=12+34*t;
           const gradient=ctx.createRadialGradient(x,y,0,x,y,radius);
           gradient.addColorStop(0,`rgba(255,255,255,${.72*(1-t)})`);
@@ -94,8 +95,9 @@ export function GameEffects({effect,size}:{effect:EffectState|null;size:number})
           ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.stroke();
           ctx.globalAlpha=(1-t)*.8;
           ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,radius*.72,0,Math.PI*2);ctx.stroke();
-          for(let k=0;k<(mobile?6:12);k++){
-            const angle=(k/(mobile?6:12))*Math.PI*2+t*.7;
+          const particleCount=mobile?6:12;
+          for(let k=0;k<particleCount;k++){
+            const angle=(k/particleCount)*Math.PI*2+t*.7;
             const distance=radius*.82;
             ctx.fillStyle=k%2?'#ffffff':color;
             ctx.beginPath();ctx.arc(x+Math.cos(angle)*distance,y+Math.sin(angle)*distance,3.5*(1-t)+.7,0,Math.PI*2);ctx.fill();
