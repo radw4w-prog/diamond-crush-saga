@@ -139,3 +139,60 @@ button:focus-visible, a:focus-visible, input:focus-visible, canvas:focus-visible
     transition-duration: .01ms !important;
   }
 }
+
+
+/* Premium V2 · Crystal Isles: scenic depth, crystal facets and efficient effects. */
+.app,.app.world-1,.app.world-2,.app.world-3{
+  background-image:
+    linear-gradient(180deg,rgba(5,13,34,.48),rgba(5,14,34,.28) 42%,rgba(4,10,26,.76)),
+    url('/crystal-isles.svg'),
+    url('/midnight-realm.jpg');
+  background-position:center,center,center;
+  background-size:cover,cover,cover;
+  background-attachment:scroll,scroll,scroll;
+  background-repeat:no-repeat;
+}
+.app:after{
+  content:"";
+  position:fixed;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  opacity:.55;
+  background:
+    radial-gradient(ellipse at 18% 28%,rgba(103,218,255,.16),transparent 30%),
+    radial-gradient(ellipse at 82% 18%,rgba(190,139,255,.17),transparent 27%),
+    linear-gradient(115deg,transparent 35%,rgba(173,236,255,.035) 50%,transparent 65%);
+  animation:crystalAurora 16s ease-in-out infinite alternate;
+}
+@keyframes crystalAurora{
+  from{transform:translate3d(-1%,0,0);opacity:.35}
+  to{transform:translate3d(1%,0,0);opacity:.7}
+}
+.board-shell{
+  border:2px solid rgba(188,235,255,.82);
+  background:linear-gradient(145deg,rgba(145,207,236,.34),rgba(27,48,86,.94) 38%,rgba(10,22,47,.97));
+  box-shadow:0 5px 0 #07152d,0 13px 34px rgba(0,0,0,.62),0 0 30px rgba(92,202,255,.16),inset 0 1px 0 rgba(255,255,255,.5);
+}
+.board-stage{position:relative;isolation:isolate;overflow:hidden;border-radius:10px}
+.board-stage:before{
+  content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(135deg,rgba(255,255,255,.13),transparent 22%,transparent 75%,rgba(125,201,255,.08));
+  mix-blend-mode:screen;
+}
+.board{filter:drop-shadow(0 2px 3px rgba(0,0,0,.2))}
+.effects-canvas{contain:strict;will-change:contents}
+.game-card,.tools,.booster,.move-box,.progress-line{backdrop-filter:blur(7px)}
+@media(max-width:850px){
+  .app{background-attachment:scroll,scroll,scroll}
+  .app:after{animation:none;opacity:.38}
+  .board-stage:before{opacity:.55}
+  .effects-canvas{will-change:auto}
+  .game-card,.tools,.booster,.move-box,.progress-line{backdrop-filter:none}
+}
+@media(prefers-reduced-motion:reduce){
+  .app:after{animation:none}
+}
+@media(hover:none){
+  .booster:hover,.tools button:not(:disabled):hover .tool-icon{transform:none;filter:none}
+}
