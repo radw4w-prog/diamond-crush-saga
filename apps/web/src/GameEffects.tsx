@@ -1,9 +1,114 @@
-import {useEffect,useRef} from 'react';import type {EffectEvent,Board,Pos} from '@diamond/shared';
+import {useEffect,useRef} from 'react';
+import type {EffectEvent,Board,Pos} from '@diamond/shared';
+
 export type EffectState={id:number;phase:'impact'|'birth';event:EffectEvent;board:Board};
 const palettes:Record<string,string>={laser:'#75e7ff',laserV:'#75e7ff',bomb:'#ffb35c',burst:'#ff88d7',nova:'#fff1a3'};
-export function GameEffects({effect,size}:{effect:EffectState|null;size:number}){const ref=useRef<HTMLCanvasElement>(null);useEffect(()=>{if(!effect||!ref.current)return;const canvas=ref.current,ctx=canvas.getContext('2d');if(!ctx)return;const scale=window.matchMedia('(max-width: 850px)').matches?1:2;canvas.width=size*72*scale;canvas.height=size*72*scale;const started=performance.now(),duration=window.matchMedia('(max-width: 850px)').matches?190:effect.phase==='impact'?470:520;let frame=0;const pos=(p:Pos)=>({x:(p.c+.5)*72,y:(p.r+.5)*72});
- const draw=(now:number)=>{const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches,t=reduced?.5:Math.min(1,(now-started)/duration);ctx.setTransform(scale,0,0,scale,0,0);ctx.clearRect(0,0,size*72,size*72);ctx.save();ctx.globalCompositeOperation='lighter';
-  if(effect.phase==='impact'){for(const p of effect.event.hits){const {x,y}=pos(p),radius=14+32*t,gradient=ctx.createRadialGradient(x,y,0,x,y,radius);gradient.addColorStop(0,`rgba(255,255,255,${.8*(1-t)})`);gradient.addColorStop(.35,`rgba(206,154,255,${.65*(1-t)})`);gradient.addColorStop(1,'rgba(147,84,255,0)');ctx.fillStyle=gradient;ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fill()}
-   for(const hit of effect.event.activated){const {x,y}=pos(hit.pos),color=palettes[hit.special],fade=Math.sin(Math.PI*t);ctx.strokeStyle=color;ctx.fillStyle=color;ctx.shadowColor=color;ctx.shadowBlur=18;ctx.globalAlpha=fade;ctx.lineWidth=Math.max(2,10*(1-t));if(hit.special==='laser'||hit.special==='burst'){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(size*72,y);ctx.stroke()}if(hit.special==='laserV'||hit.special==='burst'){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,size*72);ctx.stroke()}if(hit.special==='bomb'||hit.special==='nova'){ctx.beginPath();ctx.arc(x,y,(hit.special==='nova'?size*30:100)*t,0,Math.PI*2);ctx.stroke()}ctx.globalAlpha=1;ctx.shadowBlur=0}
-  }else{for(const item of effect.event.created){let at:Pos|undefined;effect.board.forEach((row,r)=>row.forEach((gem,c)=>{if(gem.id===item.id)at={r,c}}));if(!at)continue;const {x,y}=pos(at),color=palettes[item.special],radius=20+50*t;ctx.globalAlpha=1-t;ctx.strokeStyle=color;ctx.shadowColor=color;ctx.shadowBlur=20;ctx.lineWidth=4;ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.stroke();for(let i=0;i<10;i++){const angle=(i/10)*Math.PI*2+t*.7,dist=radius*.8;ctx.fillStyle=i%2?'#fff':color;ctx.beginPath();ctx.arc(x+Math.cos(angle)*dist,y+Math.sin(angle)*dist,3.5*(1-t)+1,0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1;ctx.shadowBlur=0}}
- ctx.restore();if(t<1&&!reduced)frame=requestAnimationFrame(draw)};frame=requestAnimationFrame(draw);return()=>cancelAnimationFrame(frame)},[effect,size]);return <canvas className="effects-canvas" ref={ref} aria-hidden="true" data-phase={effect?.phase||"idle"} data-specials={effect?.event.activated.map(x=>x.special).join(",")||""}/>}
+const UNIT=72;
+
+export function GameEffects({effect,size}:{effect:EffectState|null;size:number}){
+  const ref=useRef<HTMLCanvasElement>(null);
+  useEffect(()=>{
+    if(!effect||!ref.current)return;
+    const canvas=ref.current,ctx=canvas.getContext('2d',{alpha:true});
+    if(!ctx)return;
+    const mobile=window.matchMedia('(max-width: 850px)').matches;
+    const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Cap backing resolution: crisp on desktop, economical on mobile/older GPUs.
+    const scale=Math.min(mobile?1:1.5,Math.max(1,window.devicePixelRatio||1));
+    canvas.width=Math.round(size*UNIT*scale);
+    canvas.height=Math.round(size*UNIT*scale);
+    const started=performance.now();
+    const duration=reduced?1:mobile?210:effect.phase==='impact'?470:520;
+    let frame=0;
+    const pos=(p:Pos)=>({x:(p.c+.5)*UNIT,y:(p.r+.5)*UNIT});
+
+    const shard=(x:number,y:number,color:string,t:number,index:number)=>{
+      const angle=(index/8)*Math.PI*2+(index%2)*.13;
+      const travel=(mobile?18:28)*t;
+      const px=x+Math.cos(angle)*travel,py=y+Math.sin(angle)*travel;
+      ctx.globalAlpha=(1-t)*.9;
+      ctx.fillStyle=index%3===0?'#ffffff':color;
+      ctx.shadowColor=color;
+      ctx.shadowBlur=mobile?4:9;
+      ctx.beginPath();
+      ctx.moveTo(px,py-3*(1-t));
+      ctx.lineTo(px+3*(1-t),py+3*(1-t));
+      ctx.lineTo(px-2*(1-t),py+4*(1-t));
+      ctx.closePath();
+      ctx.fill();
+    };
+
+    const draw=(now:number)=>{
+      const t=reduced?1:Math.min(1,(now-started)/duration);
+      ctx.setTransform(scale,0,0,scale,0,0);
+      ctx.clearRect(0,0,size*UNIT,size*UNIT);
+      ctx.save();
+      ctx.globalCompositeOperation='lighter';
+
+      if(effect.phase==='impact'){
+        for(const [index,p] of effect.event.hits.entries()){
+          const {x,y}=pos(p),radius=12+34*t;
+          const gradient=ctx.createRadialGradient(x,y,0,x,y,radius);
+          gradient.addColorStop(0,`rgba(255,255,255,${.72*(1-t)})`);
+          gradient.addColorStop(.32,`rgba(147,220,255,${.52*(1-t)})`);
+          gradient.addColorStop(1,'rgba(147,84,255,0)');
+          ctx.fillStyle=gradient;
+          ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fill();
+          if(index%(mobile?2:1)===0)for(let k=0;k<(mobile?4:8);k++)shard(x,y,'#b9edff',t,k+index);
+        }
+
+        for(const hit of effect.event.activated){
+          const {x,y}=pos(hit.pos),color=palettes[hit.special]||'#ffffff';
+          const fade=Math.sin(Math.PI*t);
+          ctx.strokeStyle=color;ctx.fillStyle=color;ctx.shadowColor=color;
+          ctx.shadowBlur=mobile?9:20;ctx.globalAlpha=fade;
+          ctx.lineWidth=Math.max(2,10*(1-t));
+          if(hit.special==='laser'||hit.special==='burst'){
+            const beam=ctx.createLinearGradient(0,y,size*UNIT,y);
+            beam.addColorStop(0,'rgba(255,255,255,0)');beam.addColorStop(.5,color);beam.addColorStop(1,'rgba(255,255,255,0)');
+            ctx.strokeStyle=beam;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(size*UNIT,y);ctx.stroke();
+          }
+          if(hit.special==='laserV'||hit.special==='burst'){
+            const beam=ctx.createLinearGradient(x,0,x,size*UNIT);
+            beam.addColorStop(0,'rgba(255,255,255,0)');beam.addColorStop(.5,color);beam.addColorStop(1,'rgba(255,255,255,0)');
+            ctx.strokeStyle=beam;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,size*UNIT);ctx.stroke();
+          }
+          if(hit.special==='bomb'||hit.special==='nova'){
+            const radius=(hit.special==='nova'?size*29:94)*t;
+            ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.stroke();
+            ctx.globalAlpha=fade*.45;ctx.beginPath();ctx.arc(x,y,radius*.72,0,Math.PI*2);ctx.stroke();
+          }
+          ctx.globalAlpha=fade;
+          for(let k=0;k<(mobile?5:10);k++)shard(x,y,color,t,k);
+          ctx.globalAlpha=1;ctx.shadowBlur=0;
+        }
+      }else{
+        const locations=new Map<number,Pos>();
+        effect.board.forEach((row,r)=>row.forEach((gem,c)=>locations.set(gem.id,{r,c})));
+        for(const item of effect.event.created){
+          const at=locations.get(item.id);if(!at)continue;
+          const {x,y}=pos(at),color=palettes[item.special]||'#ffffff';
+          const radius=18+52*t;
+          ctx.globalAlpha=1-t;ctx.strokeStyle=color;ctx.shadowColor=color;
+          ctx.shadowBlur=mobile?9:20;ctx.lineWidth=4;
+          ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.stroke();
+          ctx.globalAlpha=(1-t)*.8;
+          ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,radius*.72,0,Math.PI*2);ctx.stroke();
+          for(let k=0;k<(mobile?6:12);k++){
+            const angle=(k/(mobile?6:12))*Math.PI*2+t*.7;
+            const distance=radius*.82;
+            ctx.fillStyle=k%2?'#ffffff':color;
+            ctx.beginPath();ctx.arc(x+Math.cos(angle)*distance,y+Math.sin(angle)*distance,3.5*(1-t)+.7,0,Math.PI*2);ctx.fill();
+          }
+          ctx.globalAlpha=1;ctx.shadowBlur=0;
+        }
+      }
+      ctx.restore();
+      if(t<1&&!reduced)frame=requestAnimationFrame(draw);
+    };
+    frame=requestAnimationFrame(draw);
+    return()=>cancelAnimationFrame(frame);
+  },[effect,size]);
+
+  return <canvas className="effects-canvas" ref={ref} aria-hidden="true" data-phase={effect?.phase||'idle'} data-specials={effect?.event.activated.map(x=>x.special).join(',')||''}/>;
+}
