@@ -27,3 +27,7 @@ describe('special animation events',()=>{
  for(const [count,special] of [[4,'laser'],[5,'bomb'],[6,'nova']] as const)it(`emits a birth event for ${count}`,()=>{const b=fixture();for(let c=0;c<count;c++)b[3][c].kind=0;const result=resolveBoard(b,999,{r:3,c:0});expect(result.effects[0].created.some(event=>event.special===special)).toBe(true)});
  it('reports the position and type of an activated special',()=>{const b=fixture();b[3][3].special='bomb';const r=resolveBoard(b,3,undefined,[{r:3,c:3},{r:3,c:3}]);expect(r.effects[0].activated).toContainEqual({pos:{r:3,c:3},special:'bomb'});expect(r.effects[0].hits.length).toBeGreaterThanOrEqual(9)});
 });
+describe('rope seal layers',()=>{
+ it('requires two hits for a double seal and records one freed gem',()=>{const b=fixture();b[3][3].ice=2;const id=b[3][3].id;const first=activateBooster(b,{r:3,c:3},'hammer',42);expect(first.iceBroken).toBe(0);const pos=first.board.flatMap((row,r)=>row.map((g,c)=>({r,c,g}))).find(x=>x.g.id===id);expect(pos?.g.ice).toBe(1);if(!pos)throw Error('sealed gem lost');const second=activateBooster(first.board,{r:pos.r,c:pos.c},'hammer',43);expect(second.iceBroken).toBe(1);expect(second.board.flat().find(g=>g.id===id)?.ice).toBeUndefined()});
+ it('preserves seals through shuffle',()=>{const b=makeBoard(levelFor(10)),out=shuffleBoard(b,123);expect(out).not.toBeNull();expect(out!.flat().filter(g=>g.ice).map(g=>[g.id,g.ice]).sort()).toEqual(b.flat().filter(g=>g.ice).map(g=>[g.id,g.ice]).sort())});
+});

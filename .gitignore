@@ -1,7 +1,32 @@
-node_modules
-**/dist
-**/.env
-**/dev.db*
+# Dependencies and generated output
+node_modules/
+dist/
+build/
+coverage/
+playwright-report/
+test-results/
+*.log
+
+# Secrets and local config (.env.example is safe to commit)
 .env
-playwright-report
-test-results
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+*.pem
+*.key
+
+# Local databases and journals
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sqlite3-*
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

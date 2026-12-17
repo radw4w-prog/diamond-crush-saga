@@ -1,0 +1,2 @@
+import {describe,it,expect} from 'vitest';import {resolveApiUrl} from './api';
+describe('API origin',()=>{it('defaults to same-origin for local development',()=>{expect(resolveApiUrl(undefined,'/api/health')).toBe('/api/health')});it('joins the deployment origin without duplicating slashes',()=>{expect(resolveApiUrl(' https://example.invalid/ ','/api/health')).toBe('https://example.invalid/api/health')});});

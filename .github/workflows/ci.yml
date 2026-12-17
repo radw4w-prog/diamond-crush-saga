@@ -1,0 +1,60 @@
+name: Build and test
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: file:./dev.db
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate --schema=apps/api/prisma/schema.prisma
+      - run: npm run build
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+  postgres-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: diamond_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d diamond_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:ci-only-password@localhost:5432/diamond_ci?schema=public
+      NODE_ENV: production
+      JWT_SECRET: ci-only-not-a-real-secret-12345678901234567890
+      ADMIN_PASSWORD: ci-only-password-not-real
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - run: npm ci --include=dev
+      - run: npx prisma generate --schema=apps/api/prisma-postgres/schema.prisma
+      - run: npx prisma migrate deploy --schema=apps/api/prisma-postgres/schema.prisma
+      - run: npm run seed -w @diamond/api
+      - run: npm run seed -w @diamond/api
+      - name: Verify seeded data and production demo restriction
+        run: |
+          node --input-type=module -e 'import { PrismaClient } from "@prisma/client"; const p=new PrismaClient(); const [admins,demos,levels]=await Promise.all([p.user.count({where:{role:"ADMIN"}}),p.user.count({where:{email:"demo@diamond.local"}}),p.levelOverride.count()]); await p.$disconnect(); if(admins!==1||demos!==0||levels!==50) process.exit(1);'

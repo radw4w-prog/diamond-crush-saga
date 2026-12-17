@@ -7,8 +7,8 @@ Prototip jucabil match-3, cu interfață în română și engleză, React + Type
 
 ## Ce funcționează
 
-- Joc guest pe dispozitiv: tablă 7–9, swap, potrivire, cascade, scor, stele, nivele generate din seed, indicii, undo, shuffle contra monede, gheață și piese speciale: 4 în linie = laser orizontal/vertical, 5 = bombă 3×3, 6+ = nova de culoare, L/T = explozie în cruce. Două piese speciale schimbate între ele declanșează ambele efecte.
-- Obiective variate: scor, colectarea unei culori, spargerea gheții și cascade; nivelurile hard combină obiectivele. Ecran introductiv pentru fiecare nivel nou și indicator de progres.
+- Joc guest pe dispozitiv: tablă 7–9, swap, potrivire, cascade, scor, stele, nivele generate din seed, indicii, undo, shuffle contra monede, sigilii de funie și piese speciale: 4 în linie = laser orizontal/vertical, 5 = bombă 3×3, 6+ = nova de culoare, L/T = explozie în cruce. Două piese speciale schimbate între ele declanșează ambele efecte.
+- Obiective variate: scor, colectarea unei culori, dezlegarea funiilor și cascade; nivelurile hard combină obiectivele. Ecran introductiv pentru fiecare nivel nou și indicator de progres.
 - Ecran de încărcare, tablă cu șase ilustrații de pietre cu forme distincte, statice până la mutare (cu fallback desenat dacă imaginile nu se încarcă), tranziții între niveluri, explozii, raze și efecte speciale la crearea și activarea puterilor. Efecte sonore Howler. Mișcarea și compoziția tablei sunt 2D.
 - Trei super puteri țintite: Impact (40 monede, o piesă), Rază (70, un rând), Nova (100, culoarea aleasă). Alege butonul, apoi piatra. Nu consumă o mutare; Undo nu rambursează monedele. Costurile sunt locale în această versiune, nu sincronizate cu serverul. Hartă, magazin demonstrativ, setări, interfață adaptabilă, touch, taste săgeată și Enter, fullscreen.
 - Patru realizări locale cu recompense unice, plus ghid de joc integrat.
@@ -84,3 +84,15 @@ Nivelurile sunt generate procedural: seed-ul, obiectivele, obstacolele, scorul, 
 ## Tema Crystal Isles
 
 Această versiune folosește un decor original luminos și șase ilustrații de pietre. Nu necesită Three.js sau WebGL. Pentru explicații despre obiective și puteri, folosește butonul „?” din bara de sus. Butonul cu controler activează modul de joc, care ascunde panourile neesențiale. Dacă instalezi peste o versiune anterioară, rulează `npm install` din rădăcina proiectului și repornește serverele.
+
+## GitHub
+
+[Pași pentru publicarea manuală pe GitHub](docs/GITHUB.md). Fișierele `.env`, bazele de date și dependențele sunt excluse din Git; verifică lista înainte de primul commit.
+
+### Sigilii de funie
+
+Funiile încrucișate marchează un cristal protejat; numărul indică loviturile rămase. O potrivire sau un efect special lovește sigiliul, iar un combo îl poate lovi din nou. Cristalul și funia se deplasează împreună. Contorul obiectivului crește când sigiliul este complet desfăcut. Reprezentarea înlocuiește vizual gheața anterioară; nu este încă un obstacol fix sau o cușcă separată.
+
+## Publicare de test pe Vercel și Render
+
+Urmează [ghidul complet de deploy](docs/DEPLOY_RENDER_VERCEL.md). Producția de test folosește o schemă Prisma PostgreSQL separată și o bază găzduită; SQLite rămâne opțiunea de dezvoltare locală. Deploy-ul nu a fost executat automat din acest proiect, iar aplicația nu este pregătită pentru utilizare publică fără audit de securitate.
