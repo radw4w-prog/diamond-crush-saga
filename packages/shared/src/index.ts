@@ -46,12 +46,13 @@ export function shuffleBoard(board:Board,seed:number,allowPet=false):Board|null{
 export type EffectEvent={hits:Pos[];activated:{pos:Pos;special:NonNullable<Gem['special']>}[];created:{id:number;special:NonNullable<Gem['special']>}[]};
 export type ResolveResult={board:Board;score:number;cleared:number;combos:number;frames:Board[];effects:EffectEvent[];clearedByKind:number[];iceBroken:number;petsRescued:number};
 /** Resolve all cascades. Passing swapped special positions triggers their combined effect. */
-export function resolveBoard(input:Board,seed:number,preferred?:Pos,specialCombo?:[Pos,Pos],temporary?:{id:number;original:Gem['special']}):ResolveResult {
+export function resolveBoard(input:Board,seed:number,preferred?:Pos,specialCombo?:[Pos,Pos],temporary?:{id:number;original:Gem['special']},initialHits?:{positions:Pos[];unlockCages?:boolean;forceClear?:boolean}):ResolveResult {
  let b=input.map(row=>row.map(g=>({...g}))),score=0,cleared=0,combos=0,iceBroken=0,petsRescued=0;const clearedByKind=[0,0,0,0,0,0];
  const random=rng(seed),n=b.length,frames:Board[]=[],effects:EffectEvent[]=[];let id=Math.max(...b.flat().map(g=>g.id))+1;
  for(let loops=0;loops<50;loops++){
   const groups=matchGroups(b),marked=new Set(groups.flatMap(g=>g.cells.map(key)));const activated:EffectEvent['activated']=[],created:EffectEvent['created']=[];
   if(loops===0&&specialCombo){for(const p of specialCombo)marked.add(key(p));}
+  if(loops===0&&initialHits)for(const p of initialHits.positions)marked.add(key(p));
   if(!marked.size)break;combos++;
   const creations:{pos:Pos;special:NonNullable<Gem['special']>}[]=[];
   for(const group of groups){let special:Gem['special'];const max=Math.max(group.horizontal,group.vertical);
@@ -67,7 +68,7 @@ export function resolveBoard(input:Board,seed:number,preferred?:Pos,specialCombo
    if(g.special==='bomb')for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++)add(r+dr,c+dc);
    if(g.special==='nova')for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(b[i][j].kind===g.kind)add(i,j);
   }
-  const removed=new Set<string>();for(const k of marked){const [r,c]=k.split(',').map(Number),g=b[r][c];if(g.pet||g.void)continue;if(g.ice){g.ice--;if(!g.ice){delete g.ice;iceBroken++}continue}if(g.cage){delete g.cage;continue}removed.add(k)}
+  const removed=new Set<string>();for(const k of marked){const [r,c]=k.split(',').map(Number),g=b[r][c];if(g.pet||g.void)continue;if(loops===0&&initialHits?.unlockCages&&g.cage)delete g.cage;if(loops===0&&initialHits?.forceClear&&g.ice){delete g.ice;iceBroken++}if(g.ice){g.ice--;if(!g.ice){delete g.ice;iceBroken++}continue}if(g.cage){delete g.cage;continue}removed.add(k)}
   for(const {pos,special} of creations){const k=key(pos);if(removed.has(k)&&!b[pos.r][pos.c].special){b[pos.r][pos.c].special=special;created.push({id:b[pos.r][pos.c].id,special});removed.delete(k)}}
   if(loops===0&&temporary){const gem=b.flat().find(g=>g.id===temporary.id);if(gem){if(temporary.original)gem.special=temporary.original;else delete gem.special}}for(const k of removed){const [r,c]=k.split(',').map(Number);clearedByKind[b[r][c].kind]++}score+=removed.size*60*combos;cleared+=removed.size;
   for(let c=0;c<n;c++){let bottom=n-1;while(bottom>=0){if(b[bottom][c].void||b[bottom][c].ice||b[bottom][c].cage){bottom--;continue}let top=bottom;while(top>0&&!b[top-1][c].void&&!b[top-1][c].ice&&!b[top-1][c].cage)top--;const col:Gem[]=[];for(let r=bottom;r>=top;r--)if(!removed.has(`${r},${c}`))col.push(b[r][c]);while(col.length<bottom-top+1)col.push({id:id++,kind:Math.floor(random()*6)});for(let r=bottom;r>=top;r--)b[r][c]=col[bottom-r];bottom=top-1}}
@@ -96,3 +97,23 @@ export {replaySwaps,InvalidReplayError} from './replay';
 export type {ReplayMove,ReplayStatus,ReplayResult} from './replay';
 export {replayActions} from './replay-actions';
 export type {ReplayAction,ActionReplayResult} from './replay-actions';
+
+/** New royal powers are separate from historical Booster types and replay rules. */
+export type RoyalPower='crown'|'amethyst'|'alchemy';
+export function royalPower(board:Board,target:Pos,type:RoyalPower,seed:number):ResolveResult {
+ const n=board.length;if(target.r<0||target.c<0||target.r>=n||target.c>=n)throw Error('Invalid target');
+ const selected=board[target.r][target.c];if(selected.pet||selected.void||selected.kind<0)throw Error('Invalid target');
+ if(type==='crown'){
+  const positions:Pos[]=[];board.forEach((row,r)=>row.forEach((g,c)=>{if(!g.pet&&!g.void&&g.kind===selected.kind)positions.push({r,c})}));
+  return resolveBoard(board,seed,undefined,undefined,undefined,{positions,unlockCages:true,forceClear:true});
+ }
+ if(type==='amethyst'){
+  const positions:Pos[]=[];for(let i=0;i<n;i++){positions.push({r:target.r,c:i});if(i!==target.r)positions.push({r:i,c:target.c})}
+  return resolveBoard(board,seed,undefined,undefined,undefined,{positions});
+ }
+ const random=rng(seed),eligible:Pos[]=[];board.forEach((row,r)=>row.forEach((g,c)=>{if(!g.pet&&!g.void&&!g.ice&&!g.cage&&!g.special&&g.kind>=0)eligible.push({r,c})}));
+ if(!eligible.length)throw Error('No ordinary gems to transform');
+ for(let i=eligible.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[eligible[i],eligible[j]]=[eligible[j],eligible[i]]}
+ const clone=board.map(row=>row.map(g=>({...g}))),created:EffectEvent['created']=[];for(const [i,p] of eligible.slice(0,5).entries()){const special:NonNullable<Gem['special']>=i%2?'bomb':'laser';clone[p.r][p.c].special=special;created.push({id:clone[p.r][p.c].id,special})}
+ return {board:clone,score:0,cleared:0,combos:0,frames:[clone],effects:[{hits:[],activated:[],created}],clearedByKind:[0,0,0,0,0,0],iceBroken:0,petsRescued:0};
+}

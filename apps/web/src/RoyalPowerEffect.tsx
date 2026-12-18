@@ -1,0 +1,8 @@
+import {useEffect,useRef} from 'react';
+import type {Pos,RoyalPower} from '@diamond/shared';
+export type RoyalVisual={id:number;type:RoyalPower;origin:Pos;targets:Pos[]};
+export function RoyalPowerEffect({visual,size}:{visual:RoyalVisual|null;size:number}){
+ const ref=useRef<HTMLCanvasElement>(null);
+ useEffect(()=>{if(!visual||!ref.current)return;const canvas=ref.current,ctx=canvas.getContext('2d');if(!ctx)return;canvas.width=canvas.height=size*80;const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;const start=performance.now();let frame=0;const draw=(now:number)=>{const t=Math.min(1,(now-start)/620),x=(visual.origin.c+.5)*80,y=(visual.origin.r+.5)*80;ctx.clearRect(0,0,canvas.width,canvas.height);ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=Math.sin(Math.PI*t);ctx.shadowBlur=14;ctx.shadowColor=visual.type==='amethyst'?'#da6dff':'#ffe193';ctx.strokeStyle=ctx.shadowColor;ctx.lineWidth=visual.type==='amethyst'?8:3;ctx.beginPath();if(visual.type==='amethyst'){ctx.moveTo(0,y);ctx.lineTo(canvas.width,y);ctx.moveTo(x,0);ctx.lineTo(x,canvas.height)}else for(const p of visual.targets){ctx.moveTo(x,y);ctx.lineTo(x+((p.c+.5)*80-x)*t,y+((p.r+.5)*80-y)*t)}ctx.stroke();ctx.fillStyle='#ffebaa';for(const [i,p] of visual.targets.entries()){const px=(p.c+.5)*80,py=(p.r+.5)*80,angle=i*2.4+t*6;ctx.beginPath();ctx.arc(px+Math.cos(angle)*13*t,py+Math.sin(angle)*13*t,4*(1-t)+1,0,Math.PI*2);ctx.fill()}ctx.restore();if(t<1&&!reduced)frame=requestAnimationFrame(draw)};frame=requestAnimationFrame(draw);return()=>cancelAnimationFrame(frame)},[visual,size]);
+ return <canvas ref={ref} className="effects-canvas" aria-hidden="true" data-royal-effect={visual?.type||'idle'}/>;
+}
