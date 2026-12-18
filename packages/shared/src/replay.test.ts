@@ -21,7 +21,7 @@ describe('swap replay groundwork',()=>{
   const nonmatch=Array.from({length:board.length},(_,r)=>Array.from({length:board.length-1},(_,c)=>({from:{r,c},to:{r,c:c+1}}))).flat().find(a=>!good.has(`${a.from.r},${a.from.c}:${a.to.r},${a.to.c}`));
   expect(nonmatch).toBeDefined();expect(()=>replaySwaps(level,[nonmatch!])).toThrowError(/no-match/);
  });
- it('rejects locked gem swaps',()=>{const level=levelFor(4),board=makeBoard(level);let p={r:0,c:0};board.forEach((row,r)=>row.forEach((g,c)=>{if(g.ice)p={r,c}}));const q={r:p.r,c:p.c===0?1:p.c-1};expect(()=>replaySwaps(level,[{from:p,to:q}])).toThrowError(/locked-gem/)});
+ it('rejects locked gem swaps',()=>{const level=levelFor(16),board=makeBoard(level);let p={r:0,c:0};board.forEach((row,r)=>row.forEach((g,c)=>{if(g.ice)p={r,c}}));const q={r:p.r,c:p.c===0?1:p.c-1};expect(()=>replaySwaps(level,[{from:p,to:q}])).toThrowError(/locked-gem/)});
  it('rejects actions after victory and reports stars',()=>{const level={...levelFor(1),target:1},[a,b]=validMoves(makeBoard(level))[0],action={from:a,to:b};const out=replaySwaps(level,[action]);expect(out.status).toBe('won');expect(out.stars).toBe(3);expect(()=>replaySwaps(level,[action,action])).toThrowError(/already-ended/)});
  it('rejects oversized action lists and invalid level configuration',()=>{const level=levelFor(1),[a,b]=validMoves(makeBoard(level))[0];expect(()=>replaySwaps(level,Array.from({length:level.moves+1},()=>({from:a,to:b})))).toThrowError(/too-many-actions/);expect(()=>replaySwaps({...level,size:100},[])).toThrowError(/invalid-level/)});
 });

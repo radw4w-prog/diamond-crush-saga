@@ -1,8 +1,8 @@
 export type Gem = { id:number; kind:number; special?:'laser'|'laserV'|'bomb'|'burst'|'nova'; ice?:number; cage?:boolean };
 export type Board = Gem[][];
 export type Pos = {r:number;c:number};
-export type Level = {number:number;seed:number;size:number;moves:number;target:number;hard:boolean;timeLimit:number|null;reward:number;obstacles:number};
-export function levelFor(n:number):Level { n=Math.max(1,Math.floor(n)); const hard=n%10===0; const phase=(n-1)%10; const base=25+Math.min(5,Math.floor(n/20))-Math.floor(phase/3); return {number:n,seed:(n*2654435761)>>>0,size:n<10?7:hard&&n>=30?9:8,moves:hard?Math.max(12,Math.floor((base+1)*.7)):base,target:900+n*220+(hard?1200:0),hard,timeLimit:hard&&n%20===0?120:null,reward:hard?100:50,obstacles:n<4?0:Math.min(hard?14:8,Math.floor(n/3))}; }
+export type Level = {number:number;seed:number;size:number;moves:number;target:number;hard:boolean;timeLimit:number|null;reward:number;obstacles:number;rulesVersion?:2};
+export function levelFor(n:number):Level { n=Math.max(1,Math.floor(n)); const hard=n%10===0; const phase=(n-1)%10; const base=25+Math.min(5,Math.floor(n/20))-Math.floor(phase/3); return {number:n,seed:(n*2654435761)>>>0,size:n<10?7:hard&&n>=30?9:8,moves:hard?Math.max(12,Math.floor((base+1)*.7)):base,target:900+n*220+(hard?1200:0),hard,timeLimit:hard&&n%20===0?120:null,reward:hard?100:50,obstacles:n<=12?0:n<4?0:Math.min(hard?14:8,Math.floor(n/3)),...(n<=12?{rulesVersion:2 as const}:{})}; }
 export function rng(seed:number):()=>number { let x=seed>>>0||1; return ()=>{x^=x<<13;x^=x>>>17;x^=x<<5;return (x>>>0)/4294967296;}; }
 type MatchGroup = {cells:Pos[]; horizontal:number; vertical:number};
 const key=(p:Pos)=>`${p.r},${p.c}`;
@@ -19,7 +19,21 @@ export function swap(b:Board,a:Pos,z:Pos):Board {const copy=b.map(row=>row.map(g
 export function validMoves(b:Board):[Pos,Pos][] {const out:[Pos,Pos][]=[],n=b.length;for(let r=0;r<n;r++)for(let c=0;c<n;c++)for(const [dr,dc] of [[0,1],[1,0]]){const rr=r+dr,cc=c+dc;if(rr<n&&cc<n&&!b[r][c].cage&&!b[rr][cc].cage&&!b[r][c].ice&&!b[rr][cc].ice){const x=swap(b,{r,c},{r:rr,c:cc});if(matches(x).size||b[r][c].special&&b[rr][cc].special)out.push([{r,c},{r:rr,c:cc}]);}}return out;}
 export function makeBoard(level:Level):Board {const random=rng(level.seed);let id=0;for(let attempt=0;attempt<200;attempt++){const b:Board=[];for(let r=0;r<level.size;r++){b[r]=[];for(let c=0;c<level.size;c++){let kind=Math.floor(random()*6);while((c>=2&&b[r][c-1].kind===kind&&b[r][c-2].kind===kind)||(r>=2&&b[r-1][c].kind===kind&&b[r-2][c].kind===kind))kind=(kind+1)%6;b[r][c]={id:id++,kind};}}if(validMoves(b).length){const slots=Array.from({length:level.size*level.size},(_,i)=>i);for(let i=0;i<Math.min(level.obstacles,slots.length);i++){const j=i+Math.floor(random()*(slots.length-i));[slots[i],slots[j]]=[slots[j],slots[i]];const r=Math.floor(slots[i]/level.size),c=slots[i]%level.size;b[r][c].ice=level.hard&&i%3===0?2:1;}if(validMoves(b).length)return b;}}throw Error('Unable to generate playable board');}
 export type Goal={type:'score'|'collect'|'ice'|'combo';target:number;kind?:number};
-export function goalsFor(l:Level):Goal[]{const goals:Goal[]=[{type:'score',target:l.target}];if(l.hard||l.number>=3&&l.number%3===0)goals.push({type:'collect',kind:l.number%6,target:Math.min(24,8+Math.floor(l.number/4))});if(l.obstacles>0&&(l.hard||l.number>=4&&l.number%3===1))goals.push({type:'ice',target:Math.min(l.obstacles,l.size*l.size)});if(!l.hard&&l.number>=5&&l.number%3===2)goals.push({type:'combo',target:l.number<10?1:2});return goals;}
+// Explicit beginner objectives are versioned: historical frozen levels without
+// rulesVersion retain the original goals for replay compatibility.
+const BEGINNER_GOALS:Readonly<Record<number,readonly Goal[]>>={
+ 1:[],2:[{type:'collect',kind:2,target:6}],3:[{type:'collect',kind:3,target:8}],
+ 4:[{type:'collect',kind:2,target:7},{type:'collect',kind:4,target:7}],
+ 5:[{type:'collect',kind:0,target:8},{type:'combo',target:1}],
+ 6:[{type:'collect',kind:1,target:9},{type:'collect',kind:5,target:7}],
+ 7:[{type:'collect',kind:4,target:10},{type:'collect',kind:2,target:8}],
+ 8:[{type:'collect',kind:3,target:10},{type:'combo',target:1}],
+ 9:[{type:'collect',kind:0,target:10},{type:'collect',kind:1,target:9}],
+ 10:[{type:'collect',kind:2,target:11},{type:'collect',kind:4,target:10}],
+ 11:[{type:'collect',kind:5,target:11},{type:'combo',target:2}],
+ 12:[{type:'collect',kind:1,target:11},{type:'collect',kind:3,target:10}]
+};
+export function goalsFor(l:Level):Goal[]{const goals:Goal[]=[{type:'score',target:l.target}];if(l.rulesVersion===2&&BEGINNER_GOALS[l.number])return goals.concat(BEGINNER_GOALS[l.number].map(goal=>({...goal})));if(l.hard||l.number>=3&&l.number%3===0)goals.push({type:'collect',kind:l.number%6,target:Math.min(24,8+Math.floor(l.number/4))});if(l.obstacles>0&&(l.hard||l.number>=4&&l.number%3===1))goals.push({type:'ice',target:Math.min(l.obstacles,l.size*l.size)});if(!l.hard&&l.number>=5&&l.number%3===2)goals.push({type:'combo',target:l.number<10?1:2});return goals;}
 /** Shuffle the existing gems without losing obstacles or special pieces. */
 export function shuffleBoard(board:Board,seed:number):Board|null{const random=rng(seed),n=board.length,positions:Pos[]=[],items:Gem[]=[];for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(!board[r][c].ice&&!board[r][c].cage){positions.push({r,c});items.push({...board[r][c]})}for(let attempt=0;attempt<500;attempt++){for(let i=items.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[items[i],items[j]]=[items[j],items[i]]}const candidate=board.map(row=>row.map(g=>({...g})));positions.forEach((p,i)=>{candidate[p.r][p.c]={...items[i]}});if(!matches(candidate).size&&validMoves(candidate).length)return candidate}return null;}
 export type EffectEvent={hits:Pos[];activated:{pos:Pos;special:NonNullable<Gem['special']>}[];created:{id:number;special:NonNullable<Gem['special']>}[]};
