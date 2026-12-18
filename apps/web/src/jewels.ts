@@ -1,93 +1,95 @@
 import {gemSprites} from './gemCache';
 
 /**
- * Build high-resolution cached crystal materials once at startup.
- * All extra lighting is clipped to the original jewel silhouette, preserving
- * the six supplied illustrations while adding depth, bevels and cut facets.
+ * Premium faceted crystal renderer.
+ * These are drawn as original vector-like crystal meshes rather than filters
+ * over the legacy PNG illustrations, so the new silhouettes and cut faces are
+ * visible on desktop and mobile alike.
  */
 export async function prepareJewels(progress:(value:number)=>void):Promise<void>{
-  const names=['amethyst','cyan','ruby','topaz','emerald','amber'];
-  let completed=0;
-  const images=await Promise.all(names.map(name=>new Promise<HTMLImageElement>((resolve,reject)=>{
-    const image=new Image();
-    image.onload=()=>resolve(image);
-    image.onerror=()=>reject(new Error(`Could not load jewel ${name}`));
-    image.decoding='async';
-    image.src=`/jewel-${name}.png`;
-  })));
-  const cuts=[
-    [[.50,.08],[.79,.27],[.70,.57],[.50,.82],[.28,.57],[.20,.27]],
-    [[.50,.06],[.77,.31],[.50,.88],[.23,.31]],
-    [[.18,.23],[.80,.22],[.88,.48],[.50,.88],[.12,.48]],
-    [[.31,.08],[.69,.08],[.88,.30],[.82,.70],[.50,.91],[.18,.70],[.12,.30]],
-    [[.50,.06],[.86,.68],[.14,.68]],
-    [[.25,.12],[.75,.12],[.89,.43],[.50,.90],[.11,.43]]
+  const shapes:number[][][]=[
+    [[.50,.04],[.82,.25],[.72,.70],[.50,.96],[.28,.70],[.18,.25]],
+    [[.50,.05],[.84,.30],[.50,.95],[.16,.30]],
+    [[.18,.20],[.82,.20],[.94,.48],[.50,.94],[.06,.48]],
+    [[.28,.06],[.72,.06],[.91,.28],[.84,.73],[.50,.95],[.16,.73],[.09,.28]],
+    [[.50,.04],[.91,.75],[.50,.93],[.09,.75]],
+    [[.25,.10],[.75,.10],[.94,.45],[.50,.94],[.06,.45]]
   ];
-  const palettes=[
-    ['#f2d8ff','#7134bd','#24104e'],['#e2ffff','#38d9f3','#075b8d'],
-    ['#ffd5e4','#fa527e','#74122e'],['#fff2bb','#ffc64d','#80500d'],
-    ['#d6ffdf','#55e6a1','#07583d'],['#ffe2c4','#ff9a50','#77320e']
+  const palette=[
+    ['#f5d9ff','#b36aff','#7133c8','#29104f'],
+    ['#e1ffff','#69edff','#20a9dc','#075078'],
+    ['#ffe2ee','#ff8eb6','#e33d75','#741333'],
+    ['#fff8d5','#ffe078','#e9a92e','#81500c'],
+    ['#e2ffed','#8af6b5','#31c77c','#07583e'],
+    ['#ffe9d6','#ffb276','#f17b37','#77310f']
   ];
-  for(let i=0;i<images.length;i++){
+  const facets=[
+    [[0,1,5],[1,2,3],[1,3,4],[1,4,5]],
+    [[0,1,2],[0,2,3]],
+    [[0,1,3],[1,2,3],[0,3,4],[0,4,5]],
+    [[0,1,3],[1,2,3],[0,3,6],[3,4,5],[3,5,6]],
+    [[0,1,2],[0,2,3]],
+    [[0,1,3],[1,2,3],[0,3,4],[0,4,5]]
+  ];
+  const point=(p:number[])=>[p[0]*384,p[1]*384] as const;
+  const polygon=(ctx:CanvasRenderingContext2D,points:number[][])=>{
+    ctx.beginPath();
+    points.forEach((p,i)=>{const [x,y]=point(p);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});
+    ctx.closePath();
+  };
+  for(let kind=0;kind<6;kind++){
     const canvas=document.createElement('canvas');
     canvas.width=384;canvas.height=384;
     const ctx=canvas.getContext('2d',{alpha:true});
     if(!ctx)continue;
-    ctx.drawImage(images[i],0,0,384,384);
-    const [light,mid,deep]=palettes[i];
-    const polygon=(points:number[][])=>{
-      ctx.beginPath();
-      points.forEach(([x,y],index)=>index?ctx.lineTo(x*384,y*384):ctx.moveTo(x*384,y*384));
-      ctx.closePath();
-    };
-
-    // Soft internal light and a darker lower bevel create a rounded, glassy body.
-    ctx.save();
-    ctx.globalCompositeOperation='source-atop';
-    const glow=ctx.createRadialGradient(112,78,5,170,145,250);
-    glow.addColorStop(0,'rgba(255,255,255,.62)');
-    glow.addColorStop(.22,`${light}88`);
-    glow.addColorStop(.58,`${mid}18`);
-    glow.addColorStop(1,`${deep}55`);
-    ctx.fillStyle=glow;ctx.fillRect(0,0,384,384);
-
-    const bevel=ctx.createLinearGradient(0,30,0,370);
-    bevel.addColorStop(0,'rgba(255,255,255,.34)');
-    bevel.addColorStop(.28,'rgba(255,255,255,.035)');
-    bevel.addColorStop(.72,'rgba(0,0,0,.025)');
-    bevel.addColorStop(1,'rgba(0,0,0,.38)');
-    ctx.fillStyle=bevel;ctx.fillRect(0,0,384,384);
-
-    // Individual cut geometry gives each colour a slightly different crystal identity.
-    ctx.globalAlpha=.34;
-    ctx.fillStyle=light;
-    polygon(cuts[i].slice(0,Math.max(3,Math.floor(cuts[i].length/2)+1)));ctx.fill();
-    ctx.globalAlpha=.2;
-    ctx.fillStyle=deep;
-    polygon(cuts[i].slice(Math.floor(cuts[i].length/2)));ctx.fill();
-
-    ctx.globalAlpha=.34;
-    ctx.strokeStyle='#ffffff';ctx.lineWidth=3;
-    polygon(cuts[i]);ctx.stroke();
-    ctx.globalAlpha=.2;ctx.lineWidth=1.5;
-    ctx.beginPath();ctx.moveTo(192,28);ctx.lineTo(192,344);
-    ctx.moveTo(58,140);ctx.lineTo(192,192);ctx.lineTo(326,140);
-    ctx.stroke();
-    ctx.globalAlpha=.58;
-    const shine=ctx.createLinearGradient(72,52,244,286);
-    shine.addColorStop(0,'rgba(255,255,255,.72)');
-    shine.addColorStop(.18,'rgba(255,255,255,.18)');
-    shine.addColorStop(.46,'rgba(255,255,255,0)');
-    ctx.fillStyle=shine;
-    ctx.beginPath();ctx.ellipse(112,126,32,104,-.55,0,Math.PI*2);ctx.fill();
-
-    // Small specular points mimic reflected studio lights.
-    ctx.globalAlpha=.76;ctx.fillStyle='#fff';
-    for(const [x,y,r] of [[91,74,7],[116,91,3],[280,254,4]]){
+    const shape=shapes[kind],colors=palette[kind];
+    // Soft colored aura, clipped by the actual crystal silhouette.
+    ctx.save();polygon(ctx,shape);ctx.shadowColor=colors[1];ctx.shadowBlur=28;ctx.fillStyle=colors[2];ctx.fill();ctx.restore();
+    // Dark lower bevel and luminous upper crown.
+    polygon(ctx,shape);
+    const body=ctx.createLinearGradient(80,35,300,355);
+    body.addColorStop(0,colors[0]);body.addColorStop(.28,colors[1]);body.addColorStop(.68,colors[2]);body.addColorStop(1,colors[3]);
+    ctx.fillStyle=body;ctx.fill();
+    ctx.save();polygon(ctx,shape);ctx.clip();
+    // Large cut planes, each with a distinct light direction.
+    for(let i=0;i<facets[kind].length;i++){
+      const indices=facets[kind][i],pts=indices.map(index=>shape[index]);
+      polygon(ctx,pts);
+      const g=ctx.createLinearGradient(50+i*17,40,320-i*11,350);
+      g.addColorStop(0,i%2===0?colors[0]+'ee':colors[1]+'aa');
+      g.addColorStop(.55,i%2===0?colors[1]+'66':colors[2]+'bb');
+      g.addColorStop(1,colors[3]+'cc');
+      ctx.fillStyle=g;ctx.fill();
+      ctx.strokeStyle='rgba(255,255,255,.25)';ctx.lineWidth=2;ctx.stroke();
+    }
+    const crown=ctx.createRadialGradient(120,85,4,170,155,250);
+    crown.addColorStop(0,'rgba(255,255,255,.78)');
+    crown.addColorStop(.18,'rgba(255,255,255,.25)');
+    crown.addColorStop(.52,'rgba(255,255,255,.035)');
+    crown.addColorStop(1,'rgba(0,0,0,.32)');
+    ctx.fillStyle=crown;ctx.fillRect(0,0,384,384);
+    // Crisp diagonal specular glints and a lower internal reflection.
+    ctx.globalCompositeOperation='screen';
+    const streak=ctx.createLinearGradient(65,65,260,280);
+    streak.addColorStop(0,'rgba(255,255,255,.88)');
+    streak.addColorStop(.14,'rgba(255,255,255,.24)');
+    streak.addColorStop(.42,'rgba(255,255,255,0)');
+    ctx.fillStyle=streak;ctx.beginPath();ctx.moveTo(75,68);ctx.lineTo(125,52);ctx.lineTo(235,275);ctx.lineTo(202,290);ctx.closePath();ctx.fill();
+    ctx.globalCompositeOperation='source-over';
+    ctx.restore();
+    // Thick glass edge, inner bevel and bright crown facets.
+    polygon(ctx,shape);ctx.strokeStyle='rgba(255,255,255,.94)';ctx.lineWidth=8;ctx.stroke();
+    polygon(ctx,shape.map(([x,y])=>[.5+(x-.5)*.91,.5+(y-.5)*.91]));
+    ctx.strokeStyle='rgba(255,255,255,.30)';ctx.lineWidth=3;ctx.stroke();
+    ctx.fillStyle='#fff';ctx.globalAlpha=.92;
+    for(const [x,y,r] of [[112,80,7],[135,96,3],[278,250,4],[94,180,2]]){
       ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
     }
-    ctx.restore();
-    gemSprites[i]=[canvas];
-    progress(++completed/names.length);
+    ctx.globalAlpha=1;
+    // A crisp white reflection on the upper-left edge.
+    ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=4;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(120,54);ctx.lineTo(160,34);ctx.stroke();
+    gemSprites[kind]=[canvas];
+    progress((kind+1)/6);
   }
 }
