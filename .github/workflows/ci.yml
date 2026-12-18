@@ -33,6 +33,10 @@ jobs:
         continue-on-error: true
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      - name: Browser-to-API shadow replay on isolated SQLite
+        run: npx playwright test --config playwright.shadow.config.ts
+        env:
+          API_TEST_DATABASE_URL: file:${{ github.workspace }}/diamond_api_test.db
   postgres-integration:
     runs-on: ubuntu-latest
     timeout-minutes: 10
