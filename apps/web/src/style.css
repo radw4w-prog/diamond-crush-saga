@@ -287,3 +287,70 @@ button:focus-visible, a:focus-visible, input:focus-visible, canvas:focus-visible
 @media(max-width:340px){
   .board-shell{width:min(100%,calc(100vw - 34px))}
 }
+
+/* Premium V5 — visible Crystal Isles scene and larger play stage.
+   This deliberately overrides the legacy Midnight VIP background below. */
+.app,.app.world-1,.app.world-2,.app.world-3{
+  color:#effaff!important;
+  background-color:#07162d!important;
+  background-image:
+    linear-gradient(180deg,rgba(5,14,34,.10) 0%,rgba(5,14,34,.18) 48%,rgba(3,10,25,.56) 100%),
+    url('/crystal-isles.svg')!important;
+  background-position:center center!important;
+  background-size:cover!important;
+  background-repeat:no-repeat!important;
+  background-attachment:fixed!important;
+}
+.app:after{
+  opacity:.78;
+  background:
+    radial-gradient(ellipse at 18% 28%,rgba(91,224,255,.25),transparent 34%),
+    radial-gradient(ellipse at 82% 18%,rgba(181,133,255,.22),transparent 31%),
+    linear-gradient(115deg,transparent 30%,rgba(190,245,255,.08) 50%,transparent 70%);
+}
+.content{max-width:1680px}
+.game-layout{grid-template-columns:minmax(0,1fr) minmax(265px,320px);gap:26px}
+.game-card{
+  background:linear-gradient(145deg,rgba(20,43,73,.88),rgba(7,19,43,.94))!important;
+  border:1px solid rgba(147,222,255,.55)!important;
+  box-shadow:0 22px 70px rgba(0,0,0,.52),0 0 42px rgba(58,188,255,.12),inset 0 1px rgba(255,255,255,.18)!important;
+  backdrop-filter:blur(16px);
+}
+.board-shell{
+  width:min(100%,760px);
+  padding:15px 15px 11px;
+  border:2px solid rgba(194,242,255,.92);
+  border-radius:20px;
+  background:linear-gradient(145deg,rgba(150,221,255,.42),rgba(27,65,105,.92) 36%,rgba(7,20,45,.97));
+  box-shadow:0 7px 0 #07152d,0 22px 55px rgba(0,0,0,.68),0 0 46px rgba(89,214,255,.28),inset 0 2px 0 rgba(255,255,255,.62);
+}
+.board-stage{width:100%;max-width:680px;margin-inline:auto;position:relative}
+.board{
+  width:100%;
+  max-width:680px;
+  border-radius:13px;
+  filter:drop-shadow(0 3px 5px rgba(0,0,0,.38));
+}
+.board-caption{color:#b9eaff}
+.move-box,.progress-line,.tools,.booster{border-color:rgba(151,218,255,.36)}
+.booster{background:linear-gradient(135deg,rgba(50,84,125,.9),rgba(24,34,72,.96));border-color:rgba(163,222,255,.48)}
+.booster-orb{box-shadow:inset 0 0 12px rgba(255,255,255,.68),0 0 22px rgba(102,207,255,.24),0 5px 14px #0008}
+@media(min-width:1200px){
+  .content{padding-left:clamp(28px,4vw,70px);padding-right:clamp(28px,4vw,70px)}
+  .game-card{padding:26px 30px 22px}
+  .board-shell{margin-inline:auto}
+}
+@media(max-width:850px){
+  .app,.app.world-1,.app.world-2,.app.world-3{background-attachment:scroll!important}
+  .content{max-width:100%}
+  .game-layout{grid-template-columns:minmax(0,1fr)}
+  .board-shell{width:min(100%,680px)}
+  .board-stage{max-width:100%}
+  .board{max-width:100%}
+  .game-card{backdrop-filter:none}
+}
+@media(max-width:520px){
+  .board-shell{padding:9px 9px 7px;border-radius:15px}
+  .board-stage{border-radius:8px}
+}
+@media(prefers-reduced-motion:reduce){.app:after{animation:none}}
