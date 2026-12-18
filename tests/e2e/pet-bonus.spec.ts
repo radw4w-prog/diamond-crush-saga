@@ -1,0 +1,22 @@
+import {test,expect} from '@playwright/test';
+import {levelFor,makeBoard,activateBooster,validMoves,shuffleBoard} from '../../packages/shared/src';
+test('pet drops and objective updates after the pet reaches the exit',async({page})=>{
+ const l={...levelFor(4),target:999999};await page.addInitScript(()=>localStorage.setItem('diamond-crush-progress-v1',JSON.stringify({state:{level:4,coins:2000},version:0})));await page.route('**/api/levels/4',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(l)}));
+ await page.goto('/');await page.getByRole('button',{name:'Joacă drept invitat'}).click();await page.getByRole('button',{name:'Continuă aventura'}).click();await page.getByRole('button',{name:'Nivelul 4',exact:true}).click();await expect(page.locator('.intro-goals')).toContainText('pet de salvat');await page.getByRole('button',{name:'Să jucăm!'}).click();await expect(page.locator('.intro-card')).toHaveCount(0);await expect(page.getByLabel('Pet-uri salvate: 0 / 1')).toBeVisible();
+ let b=makeBoard(l),score=0;
+ for(let i=0;i<6;i++){
+  const pet=b.flatMap((row,r)=>row.map((g,c)=>({r,c,g}))).find(x=>x.g.pet);if(!pet)break;const target={r:pet.r+1,c:pet.c};const result=activateBooster(b,target,'hammer',l.seed+score+l.moves*997+40);
+  await page.getByRole('button',{name:'Impact · 40 monede'}).click();const rect=await page.locator('canvas.board').boundingBox();if(!rect)throw Error('board missing');await page.mouse.click(rect.x+(target.c+.5)*rect.width/l.size,rect.y+(target.r+.5)*rect.height/l.size);score+=result.score;b=result.board;if(!validMoves(b).length)b=shuffleBoard(b,l.seed+(score-result.score)+l.moves+40)||b;
+  await expect.poll(async()=>Number((await page.getByTestId('score').innerText()).replace(/\D/g,'')),{timeout:15000}).toBe(score);
+ }
+ await expect(page.getByLabel('Pet-uri salvate: 1 / 1')).toBeVisible();await expect(page.getByRole('heading',{name:'Nivel complet!'})).toHaveCount(0);
+});
+test('a win converts remaining moves into a three-lane laser bonus',async({page})=>{
+ const l={...levelFor(1),target:1};await page.route('**/api/levels/1',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(l)}));await page.goto('/');await page.getByRole('button',{name:'Joacă drept invitat'}).click();await page.getByRole('button',{name:'Continuă aventura'}).click();await page.getByRole('button',{name:'Nivelul 1',exact:true}).click();await page.getByRole('button',{name:'Să jucăm!'}).click();await expect(page.locator('.intro-card')).toHaveCount(0);
+ await page.evaluate(()=>{const node=document.querySelector('.effects-canvas');if(!node)throw Error('effects missing');(window as unknown as {beams:number}).beams=0;new MutationObserver(()=>{if(node.getAttribute('data-specials')?.includes('laser'))(window as unknown as {beams:number}).beams++}).observe(node,{attributes:true,attributeFilter:['data-specials']})});
+ const [a,b]=validMoves(makeBoard(l))[0],rect=await page.locator('canvas.board').boundingBox();if(!rect)throw Error('board missing');for(const p of [a,b])await page.mouse.click(rect.x+(p.c+.5)*rect.width/l.size,rect.y+(p.r+.5)*rect.height/l.size);
+ await expect(page.getByRole('status')).toContainText('BONUS DE VICTORIE');await expect(page.getByRole('heading',{name:'Nivel complet!'})).toBeVisible({timeout:30000});expect(await page.evaluate(()=>(window as unknown as {beams:number}).beams)).toBeGreaterThanOrEqual(3);
+});
+test('timed pet level displays both limits and fails if pet remains',async({page})=>{
+ const l={...levelFor(7),target:999999,timeLimit:1};await page.addInitScript(()=>localStorage.setItem('diamond-crush-progress-v1',JSON.stringify({state:{level:7},version:0})));await page.route('**/api/levels/7',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(l)}));await page.goto('/');await page.getByRole('button',{name:'Joacă drept invitat'}).click();await page.getByRole('button',{name:'Continuă aventura'}).click();await page.getByRole('button',{name:'Nivelul 7',exact:true}).click();await expect(page.locator('.intro-meta')).toContainText('1s');await expect(page.locator('.intro-meta')).toContainText('mutări');await expect(page.locator('.intro-goals')).toContainText('pet de salvat');await page.getByRole('button',{name:'Să jucăm!'}).click();await expect(page.getByRole('heading',{name:'Aproape ai reușit!'})).toBeVisible();await page.getByRole('button',{name:'Încearcă din nou'}).click();await expect(page.locator('.intro-goals')).toContainText('pet de salvat');
+});
