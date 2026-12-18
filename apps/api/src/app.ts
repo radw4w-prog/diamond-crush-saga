@@ -1,3 +1,4 @@
+import {effectiveLevel} from './level-config';
 import {createEconomyLabRouter} from './economy-lab';
 import {createReplayRunRouter} from './replay-runs';
 import {createReplayPreviewRouter} from './replay-preview';
@@ -10,7 +11,7 @@ app.post('/api/auth/register',wrap(async(req,res)=>{const d=creds.parse(req.body
 app.use('/api/economy-lab',auth,createEconomyLabRouter(db));
 app.use('/api/replay-preview',auth,createReplayPreviewRouter(db,secret));
 app.use('/api/replay-runs',auth,createReplayRunRouter(db));
-app.get('/api/me',auth,wrap(async(req,res)=>{const u=await db.user.findUnique({where:{id:req.userId},include:{progress:true,sessions:{orderBy:{createdAt:'desc'},take:20}}});if(!u||u.banned)return res.status(401).json({error:'Unauthorized'});return res.json({...safe(u),progress:u.progress,sessions:u.sessions});}));app.get('/api/levels/:level',wrap(async(req,res)=>{const n=z.coerce.number().int().min(1).max(1000000).parse(req.params.level),custom=await db.levelOverride.findUnique({where:{level:n}});return res.json(custom?{...JSON.parse(custom.config),hard:custom.forceHard||JSON.parse(custom.config).hard}:levelFor(n));}));
+app.get('/api/me',auth,wrap(async(req,res)=>{const u=await db.user.findUnique({where:{id:req.userId},include:{progress:true,sessions:{orderBy:{createdAt:'desc'},take:20}}});if(!u||u.banned)return res.status(401).json({error:'Unauthorized'});return res.json({...safe(u),progress:u.progress,sessions:u.sessions});}));app.get('/api/levels/:level',wrap(async(req,res)=>{const n=z.coerce.number().int().min(1).max(1000000).parse(req.params.level),custom=await db.levelOverride.findUnique({where:{level:n}});return res.json(effectiveLevel(n,custom));}));
 // The per-user in-memory limit is a mitigation, not a distributed abuse defence.
 const sessionLimit=rateLimit({windowMs:60_000,limit:30,standardHeaders:true,legacyHeaders:false,keyGenerator:req=>(req as AuthRequest).userId!});
 const sessionInput=z.object({level:z.number().int().min(1).max(1000000),score:z.number().int().min(0).max(100000000),stars:z.number().int().min(0).max(3),duration:z.number().int().min(0).max(86400),won:z.boolean()}).strict().refine(d=>d.won?d.duration>=5&&d.stars>=1:d.stars===0,{message:'Invalid result or duration'});

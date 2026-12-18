@@ -1,10 +1,11 @@
+import {effectiveLevel} from './level-config';
 import {createHash,randomInt} from 'node:crypto';
 import {Router,type Request,type Response,type NextFunction} from 'express';
 import rateLimit from 'express-rate-limit';
 import jwt from 'jsonwebtoken';
 import {z,ZodError} from 'zod';
 import {PrismaClient} from '@prisma/client';
-import {InvalidReplayError,levelFor,makeBoard,replaySwaps} from '@diamond/shared';
+import {InvalidReplayError,makeBoard,replaySwaps} from '@diamond/shared';
 
 type AuthRequest=Request&{userId?:string};
 export const levelSchema=z.object({number:z.number().int().min(1).max(1_000_000),seed:z.number().int().min(0).max(0xffffffff),size:z.number().int().min(6).max(10),moves:z.number().int().min(1).max(100),target:z.number().int().min(1).max(100_000_000),hard:z.boolean(),timeLimit:z.number().int().positive().nullable(),reward:z.number().int().min(0).max(1_000_000),obstacles:z.number().int().min(0).max(50),rulesVersion:z.union([z.literal(2),z.literal(3)]).optional()}).strict();
@@ -28,7 +29,7 @@ export function createReplayPreviewRouter(db:PrismaClient,authSecret:string){
   if(n>user.maxLevel)return res.status(403).json({error:'Level locked'});
   const override=await db.levelOverride.findUnique({where:{level:n}});
   let level;
-  try{const data=override?JSON.parse(override.config) as unknown:levelFor(n);level=levelSchema.parse(data)}catch{return res.status(422).json({error:'Invalid level configuration'})}
+  try{const data=effectiveLevel(n,override);level=levelSchema.parse(data)}catch{return res.status(422).json({error:'Invalid level configuration'})}
   if(level.number!==n)return res.status(422).json({error:'Invalid level configuration'});
   if(override?.forceHard)level.hard=true;
   if(level.timeLimit!==null)return res.status(422).json({error:'Timed levels are not supported by the preview'});

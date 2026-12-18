@@ -1,9 +1,10 @@
+import {effectiveLevel} from './level-config';
 import {randomInt} from 'node:crypto';
 import {Router,type Request,type Response,type NextFunction} from 'express';
 import rateLimit from 'express-rate-limit';
 import {PrismaClient} from '@prisma/client';
 import {z} from 'zod';
-import {InvalidReplayError,levelFor,makeBoard,replaySwaps,replayActions} from '@diamond/shared';
+import {InvalidReplayError,makeBoard,replaySwaps,replayActions} from '@diamond/shared';
 import {levelSchema} from './replay-preview';
 
 type AuthRequest=Request&{userId?:string};
@@ -33,7 +34,7 @@ export function createReplayRunRouter(db:PrismaClient){
   if(n>u.maxLevel)return res.status(403).json({error:'Level locked'});
   const override=await db.levelOverride.findUnique({where:{level:n}});
   let level;
-  try{level=levelSchema.parse(override?JSON.parse(override.config) as unknown:levelFor(n))}catch{return res.status(422).json({error:'Invalid level configuration'})}
+  try{level=levelSchema.parse(effectiveLevel(n,override))}catch{return res.status(422).json({error:'Invalid level configuration'})}
   if(level.number!==n)return res.status(422).json({error:'Invalid level configuration'});
   if(override?.forceHard)level.hard=true;
   if(level.timeLimit!==null)return res.status(422).json({error:'Timed levels are not supported'});
