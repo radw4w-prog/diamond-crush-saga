@@ -11,3 +11,9 @@ Pentru faza următoare sunt necesare: sesiuni începute pe server cu seed și co
 ## Teste API
 
 `npm run test:api` folosește **exclusiv o bază de test separată** prin `API_TEST_DATABASE_URL`, al cărei nume trebuie să fie `diamond_api_test` (sau fișierul `diamond_api_test.db`). Aplicați mai întâi migrațiile potrivite, generați Prisma pentru providerul folosit, apoi rulați testele. Nu folosiți niciodată URL-ul bazei de producție. Jobul PostgreSQL din CI testează și opt cereri simultane; acesta trebuie rulat pentru a verifica acel mediu. Auditul npm în CI este deocamdată informativ, nu blochează buildul. Lint și restul refactorizării nu sunt încă implementate.
+
+## Motor de replay — fundație (neconectată la API)
+
+A fost adăugat `replaySwaps` în `packages/shared/src/replay.ts`. Primește o configurație de nivel considerată de încredere și o listă de mutări de tip swap; reface tabla, cascadele, reamestecarea automată și obiectivele și respinge mutări ilegale sau ulterioare încheierii. Are limite pentru lungimea listei și configurația nivelului. Rezultatul conține scor, stele și starea calculată, nu dovedește că a jucat un om. Testele îl compară cu calculele folosite de joc și verifică determinismul pe 100 de niveluri.
+
+**Nu este conectat la `/api/sessions` și nu protejează clasamentul sau economia existente.** Nu acceptă boostere, amestecare manuală, undo, Survival sau expirarea timpului; nu trebuie utilizat drept verificator de producție pentru aceste situații. Înainte de conectare: creați sesiuni pe server cu ID, utilizator, configurație înghețată, versiune a motorului, timp de începere și expirare; legați secvența de sesiune, adăugați verificare pentru fiecare acțiune și costurile sale pe server, și salvați rezultatul/recompensa idempotent într-o tranzacție. Decideți separat ce se întâmplă offline și cu versiunile vechi ale clienților. O listă de mutări reexecutabilă nu previne automatizarea sau căutarea de soluții.

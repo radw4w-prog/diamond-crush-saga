@@ -62,3 +62,6 @@ export function activateBooster(board:Board,target:Pos,type:Booster,seed:number)
  if(type==='laser')gem.special='laser';if(type==='nova')gem.special='nova';if(type==='lava')gem.special='bomb';
  return resolveBoard(clone,seed,undefined,[target,target],type==='hammer'?undefined:{id:gem.id,original:board[target.r][target.c].special});
 }
+
+export {replaySwaps,InvalidReplayError} from './replay';
+export type {ReplayMove,ReplayStatus,ReplayResult} from './replay';
