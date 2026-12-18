@@ -65,3 +65,5 @@ export function activateBooster(board:Board,target:Pos,type:Booster,seed:number)
 
 export {replaySwaps,InvalidReplayError} from './replay';
 export type {ReplayMove,ReplayStatus,ReplayResult} from './replay';
+export {replayActions} from './replay-actions';
+export type {ReplayAction,ActionReplayResult} from './replay-actions';

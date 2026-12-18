@@ -1,0 +1,25 @@
+import {beforeAll,afterAll,describe,expect,it} from 'vitest';
+import request from 'supertest';
+import {createHash} from 'node:crypto';
+import jwt from 'jsonwebtoken';
+import {makeBoard,validMoves,replaySwaps,type Level} from '@diamond/shared';
+import type {app as App,db as Database} from '../src/app';
+const url=process.env.API_TEST_DATABASE_URL;
+if(!url||!/diamond_api_test(?:\.db)?(?:\?|$)/.test(url))throw Error('API_TEST_DATABASE_URL must point to dedicated diamond_api_test');
+process.env.DATABASE_URL=url;
+process.env.JWT_SECRET='api-test-only-secret-with-over-32-characters';
+process.env.REPLAY_PREVIEW_ENABLED='true';
+let app:typeof App,db:typeof Database,token:string,otherToken:string,id:string,otherId:string,ticket:string,level:Level;
+const tag=`preview-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+beforeAll(async()=>{({app,db}=await import('../src/app'));const a=await request(app).post('/api/auth/register').send({email:`${tag}@example.invalid`,password:'test-password-123',username:'Preview User'});const b=await request(app).post('/api/auth/register').send({email:`${tag}-other@example.invalid`,password:'test-password-123',username:'Other User'});expect(a.status).toBe(200);expect(b.status).toBe(200);token=a.body.token as string;otherToken=b.body.token as string;id=a.body.user.id as string;otherId=b.body.user.id as string});
+afterAll(async()=>{if(db){await db.user.deleteMany({where:{id:{in:[id,otherId]}}});await db.$disconnect()}});
+describe('replay preview API — no rewards',()=>{
+ it('is disabled by default unless explicitly enabled',async()=>{process.env.REPLAY_PREVIEW_ENABLED='false';try{expect((await request(app).post('/api/replay-preview/start').set('Authorization',`Bearer ${token}`).send({level:1})).status).toBe(404)}finally{process.env.REPLAY_PREVIEW_ENABLED='true'}});
+ it('requires authentication and refuses locked levels',async()=>{expect((await request(app).post('/api/replay-preview/start').send({level:1})).status).toBe(401);expect((await request(app).post('/api/replay-preview/start').set('Authorization',`Bearer ${token}`).send({level:2})).status).toBe(403)});
+ it('starts a signed replay preview with a valid random seed',async()=>{const r=await request(app).post('/api/replay-preview/start').set('Authorization',`Bearer ${token}`).send({level:1});expect(r.status).toBe(200);expect(r.body.mode).toBe('preview');expect(r.body.rewardsEnabled).toBe(false);ticket=r.body.ticket as string;level=r.body.level as Level;expect(level.number).toBe(1);expect(validMoves(makeBoard(level)).length).toBeGreaterThan(0)});
+ it('reconstructs a legal move without touching coins, XP or sessions',async()=>{const [from,to]=validMoves(makeBoard(level))[0],before=await db.user.findUniqueOrThrow({where:{id},include:{sessions:true}});const r=await request(app).post('/api/replay-preview/verify').set('Authorization',`Bearer ${token}`).send({ticket,actions:[{from,to}]});expect(r.status).toBe(200);expect(r.body.score).toBe(replaySwaps(level,[{from,to}]).score);expect(r.body.rewardsEnabled).toBe(false);const after=await db.user.findUniqueOrThrow({where:{id},include:{sessions:true}});expect(after.coins).toBe(before.coins);expect(after.xp).toBe(before.xp);expect(after.sessions.length).toBe(before.sessions.length)});
+ it('rejects illegal moves and unsupported booster action',async()=>{const endpoint=()=>request(app).post('/api/replay-preview/verify').set('Authorization',`Bearer ${token}`);expect((await endpoint().send({ticket,actions:[{from:{r:0,c:0},to:{r:0,c:3}}]})).status).toBe(422);expect((await endpoint().send({ticket,actions:[{type:'booster',booster:'nova',target:{r:0,c:0}}]})).status).toBe(400)});
+ it('separates preview tickets from authentication and other users',async()=>{expect((await request(app).get('/api/me').set('Authorization',`Bearer ${ticket}`)).status).toBe(401);expect((await request(app).post('/api/replay-preview/verify').set('Authorization',`Bearer ${otherToken}`).send({ticket,actions:[]})).status).toBe(403);expect((await request(app).post('/api/replay-preview/verify').set('Authorization',`Bearer ${token}`).send({ticket:token,actions:[]})).status).toBe(401)});
+ it('rejects an expired ticket',async()=>{const secret=createHash('sha256').update('diamond-replay-preview-v1\0').update(process.env.JWT_SECRET!).digest();const expired=jwt.sign({purpose:'replay-preview-v1',level,iat:Math.floor(Date.now()/1000)-100},secret,{subject:id,expiresIn:1,issuer:'diamond-api',audience:'replay-preview'});expect((await request(app).post('/api/replay-preview/verify').set('Authorization',`Bearer ${token}`).send({ticket:expired,actions:[]})).status).toBe(401)});
+ it('does not preview timed levels and rejects banned users',async()=>{await db.user.update({where:{id},data:{maxLevel:20}});expect((await request(app).post('/api/replay-preview/start').set('Authorization',`Bearer ${token}`).send({level:20})).status).toBe(422);await db.user.update({where:{id},data:{banned:true}});expect((await request(app).post('/api/replay-preview/verify').set('Authorization',`Bearer ${token}`).send({ticket,actions:[]})).status).toBe(401)});
+});
