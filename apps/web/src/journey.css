@@ -31,3 +31,29 @@
 @media(max-height:520px) and (orientation:landscape){.welcome-main{padding:45px 15px 10px}.welcome-mark{width:45px;height:45px;font-size:28px;margin-bottom:8px}.welcome-main h1{font-size:36px;margin-top:5px}.welcome-copy{margin:8px 0}.welcome-actions{grid-template-columns:1fr 1fr;width:min(100%,600px)}.welcome-play,.welcome-secondary{min-height:42px;font-size:12px}.welcome-footnote{margin:8px 0}.journey-header{min-height:60px;padding-top:7px}.journey-header h1{font-size:18px}.avatar-toggle{top:12px;right:120px}.journey-footer{padding:4px}.journey-footer button{min-height:32px}}
 .journey-map-message{position:absolute;z-index:3;bottom:70px;left:50%;transform:translateX(-50%);width:max-content;max-width:90%;padding:10px 14px;border:1px solid #dfc087;border-radius:12px;background:#121c32ef;color:#fff3d4;text-align:center;font-size:12px;box-shadow:0 5px 20px #0008}
 .journey-node small svg{display:inline-block;vertical-align:top}
+/* Luminous Isles: map markers follow the platforms painted into the scene. */
+.journey-welcome:before{background:linear-gradient(180deg,#0b48532a,#125c6190 74%,#153b52b8),url('/luminous-welcome.jpg') center/cover}
+.journey-welcome .welcome-mark{width:92px;height:92px;background:linear-gradient(145deg,#fffbd0,#7debd9 42%,#199db2);border-color:#fff7da;box-shadow:0 7px 0 #1b7789,0 0 38px #ffe2a777}
+.journey-welcome .welcome-eyebrow{color:#fff8d4;text-shadow:0 2px 5px #0a625c}
+.journey-welcome .welcome-main h1{color:#fff6d4;text-shadow:0 3px #ae714e,0 5px 0 #774c45,0 8px 20px #183b48b0}
+.journey-welcome .welcome-main h1 span{color:#fff;text-shadow:0 2px #2a8e8c,0 5px 10px #16545b}
+.journey-welcome .welcome-copy,.journey-welcome .welcome-footnote{color:white;text-shadow:0 2px 5px #154b50}
+.journey-welcome .welcome-play{background:linear-gradient(#ffcfa1,#f28e77);border:2px solid #fff4d7;box-shadow:0 5px 0 #af6656,0 9px 16px #1c665c66;color:#fff}
+.journey-welcome .welcome-secondary{background:linear-gradient(#86e9db,#31b5a8);border:2px solid #e6fff7;box-shadow:0 5px 0 #268579,0 9px 16px #164d4e66}
+.journey-map:before{background:#3a9996}
+.journey-map .journey-header{position:absolute;top:0;left:0;right:0;z-index:4;background:linear-gradient(#174f5be8,#236a6ac7,transparent);pointer-events:none}
+.journey-map .journey-header .avatar-toggle{pointer-events:auto;background:#fff4d6;border-color:#fff;box-shadow:0 3px 10px #225c68;color:#244b4e}
+.journey-map .journey-header h1{color:#fffbe8;text-shadow:0 2px 4px #235858}.journey-map .journey-header p{color:#fffbe8;text-shadow:0 1px 4px #235858}
+.journey-map .journey-scroll{width:100%;height:100%;flex:1;background:#429c9b;scrollbar-width:none}.journey-map .journey-scroll::-webkit-scrollbar{display:none}
+.island-segment{position:relative;width:min(100%,540px);margin:0 auto;aspect-ratio:848/1264;background:url('/luminous-map.jpg') center/100% 100% no-repeat}
+.island-segment .journey-node-wrap{width:clamp(34px,9vw,47px);height:clamp(34px,9vw,47px)}
+.island-segment .journey-node{width:100%;height:100%;border:2px solid #fff9df;background:linear-gradient(#91e5d2,#38a89b);color:#fff;box-shadow:0 3px 0 #60776a,0 5px 8px #5e544877;text-shadow:0 1px 3px #325f5b}
+.island-segment .journey-node strong{font-size:clamp(12px,3.7vw,17px);line-height:1}.island-segment .journey-node small{height:9px;font-size:8px;margin-top:0;line-height:9px;color:#fff0ac}
+.island-segment .journey-node.complete{background:linear-gradient(#8fe0bc,#32a779)}
+.island-segment .journey-node.current{background:linear-gradient(#ffe3a4,#ed9b68);border-color:#fffce4;box-shadow:0 3px 0 #af6e51,0 0 18px #fff0b4;color:white}
+.island-segment .journey-node.locked{background:linear-gradient(#c8c3b6,#8d988e);border-color:#eee9d4;opacity:.94;color:#fff;filter:none}
+.island-segment .player-pin{top:-30px;width:32px;height:32px;font-size:19px;background:#fff2ce;border-color:white;box-shadow:0 2px 6px #66504499}
+.map-controls{position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));z-index:5;display:flex;flex-direction:column;gap:8px}
+.map-controls button{width:42px;height:42px;border-radius:50%;border:2px solid #fff5dc;background:linear-gradient(#80d5cb,#309a96);box-shadow:0 3px 0 #287774,0 6px 12px #20575b77;color:white;font-size:21px;font-weight:800}
+@media(max-height:520px) and (orientation:landscape){.journey-map .journey-header{padding-top:4px}.journey-map .journey-header .avatar-toggle{top:12px;right:120px}}
+.island-segment .journey-node.large-number strong{font-size:clamp(8px,2.4vw,12px);letter-spacing:-.5px}

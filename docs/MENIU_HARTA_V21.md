@@ -1,3 +1,5 @@
+> Actualizare v22: harta este acum continuă și derulabilă, nu paginată. Vezi [Luminous Isles](LUMINOUS_ISLES_V22.md).
+
 # Meniu și harta aventurii — v21
 
 La deschiderea aplicației apare ecranul de bun venit. Se poate alege limba română sau engleză, apoi continuarea ca invitat, autentificarea sau crearea unui cont. Dacă există deja un cont în sesiunea locală, butonul de continuare încearcă să încarce progresul contului din `/api/me`; în cazul unui eșec, jucătorul poate alege explicit datele locale offline. Reîncărcarea contului actualizează monedele, nivelul și stelele, fără să reseteze viețile locale.

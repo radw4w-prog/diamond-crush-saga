@@ -1,95 +1,39 @@
 import {gemSprites} from './gemCache';
 
-/**
- * Premium faceted crystal renderer.
- * These are drawn as original vector-like crystal meshes rather than filters
- * over the legacy PNG illustrations, so the new silhouettes and cut faces are
- * visible on desktop and mobile alike.
- */
+/** Original, pre-rendered glass jewels: six rounded, recognisable silhouettes.
+ * Rendered once at startup; the animation loop only draws cached canvases. */
 export async function prepareJewels(progress:(value:number)=>void):Promise<void>{
-  const shapes:number[][][]=[
-    [[.50,.04],[.82,.25],[.72,.70],[.50,.96],[.28,.70],[.18,.25]],
-    [[.50,.05],[.84,.30],[.50,.95],[.16,.30]],
-    [[.18,.20],[.82,.20],[.94,.48],[.50,.94],[.06,.48]],
-    [[.28,.06],[.72,.06],[.91,.28],[.84,.73],[.50,.95],[.16,.73],[.09,.28]],
-    [[.50,.04],[.91,.75],[.50,.93],[.09,.75]],
-    [[.25,.10],[.75,.10],[.94,.45],[.50,.94],[.06,.45]]
-  ];
-  const palette=[
-    ['#f5d9ff','#b36aff','#7133c8','#29104f'],
-    ['#e1ffff','#69edff','#20a9dc','#075078'],
-    ['#ffe2ee','#ff8eb6','#e33d75','#741333'],
-    ['#fff8d5','#ffe078','#e9a92e','#81500c'],
-    ['#e2ffed','#8af6b5','#31c77c','#07583e'],
-    ['#ffe9d6','#ffb276','#f17b37','#77310f']
-  ];
-  const facets=[
-    [[0,1,5],[1,2,3],[1,3,4],[1,4,5]],
-    [[0,1,2],[0,2,3]],
-    [[0,1,3],[1,2,3],[0,3,4],[0,4,5]],
-    [[0,1,3],[1,2,3],[0,3,6],[3,4,5],[3,5,6]],
-    [[0,1,2],[0,2,3]],
-    [[0,1,3],[1,2,3],[0,3,4],[0,4,5]]
-  ];
-  const point=(p:number[])=>[p[0]*384,p[1]*384] as const;
-  const polygon=(ctx:CanvasRenderingContext2D,points:number[][])=>{
-    ctx.beginPath();
-    points.forEach((p,i)=>{const [x,y]=point(p);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});
-    ctx.closePath();
-  };
-  for(let kind=0;kind<6;kind++){
-    const canvas=document.createElement('canvas');
-    canvas.width=384;canvas.height=384;
-    const ctx=canvas.getContext('2d',{alpha:true});
-    if(!ctx)continue;
-    const shape=shapes[kind],colors=palette[kind];
-    // Soft colored aura, clipped by the actual crystal silhouette.
-    ctx.save();polygon(ctx,shape);ctx.shadowColor=colors[1];ctx.shadowBlur=28;ctx.fillStyle=colors[2];ctx.fill();ctx.restore();
-    // Dark lower bevel and luminous upper crown.
-    polygon(ctx,shape);
-    const body=ctx.createLinearGradient(80,35,300,355);
-    body.addColorStop(0,colors[0]);body.addColorStop(.28,colors[1]);body.addColorStop(.68,colors[2]);body.addColorStop(1,colors[3]);
-    ctx.fillStyle=body;ctx.fill();
-    ctx.save();polygon(ctx,shape);ctx.clip();
-    // Large cut planes, each with a distinct light direction.
-    for(let i=0;i<facets[kind].length;i++){
-      const indices=facets[kind][i],pts=indices.map(index=>shape[index]);
-      polygon(ctx,pts);
-      const g=ctx.createLinearGradient(50+i*17,40,320-i*11,350);
-      g.addColorStop(0,i%2===0?colors[0]+'ee':colors[1]+'aa');
-      g.addColorStop(.55,i%2===0?colors[1]+'66':colors[2]+'bb');
-      g.addColorStop(1,colors[3]+'cc');
-      ctx.fillStyle=g;ctx.fill();
-      ctx.strokeStyle='rgba(255,255,255,.25)';ctx.lineWidth=2;ctx.stroke();
-    }
-    const crown=ctx.createRadialGradient(120,85,4,170,155,250);
-    crown.addColorStop(0,'rgba(255,255,255,.78)');
-    crown.addColorStop(.18,'rgba(255,255,255,.25)');
-    crown.addColorStop(.52,'rgba(255,255,255,.035)');
-    crown.addColorStop(1,'rgba(0,0,0,.32)');
-    ctx.fillStyle=crown;ctx.fillRect(0,0,384,384);
-    // Crisp diagonal specular glints and a lower internal reflection.
-    ctx.globalCompositeOperation='screen';
-    const streak=ctx.createLinearGradient(65,65,260,280);
-    streak.addColorStop(0,'rgba(255,255,255,.88)');
-    streak.addColorStop(.14,'rgba(255,255,255,.24)');
-    streak.addColorStop(.42,'rgba(255,255,255,0)');
-    ctx.fillStyle=streak;ctx.beginPath();ctx.moveTo(75,68);ctx.lineTo(125,52);ctx.lineTo(235,275);ctx.lineTo(202,290);ctx.closePath();ctx.fill();
-    ctx.globalCompositeOperation='source-over';
-    ctx.restore();
-    // Thick glass edge, inner bevel and bright crown facets.
-    polygon(ctx,shape);ctx.strokeStyle='rgba(255,255,255,.94)';ctx.lineWidth=8;ctx.stroke();
-    polygon(ctx,shape.map(([x,y])=>[.5+(x-.5)*.91,.5+(y-.5)*.91]));
-    ctx.strokeStyle='rgba(255,255,255,.30)';ctx.lineWidth=3;ctx.stroke();
-    ctx.fillStyle='#fff';ctx.globalAlpha=.92;
-    for(const [x,y,r] of [[112,80,7],[135,96,3],[278,250,4],[94,180,2]]){
-      ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
-    }
-    ctx.globalAlpha=1;
-    // A crisp white reflection on the upper-left edge.
-    ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=4;ctx.lineCap='round';
-    ctx.beginPath();ctx.moveTo(120,54);ctx.lineTo(160,34);ctx.stroke();
-    gemSprites[kind]=[canvas];
-    progress((kind+1)/6);
-  }
+ const colors=[
+  ['#f3d5ff','#c58aff','#773ccb','#3b1f78'],
+  ['#e6ffff','#72e9fa','#1a9fc8','#0c5d95'],
+  ['#ffe7f1','#ff85ad','#e23b6f','#8e1949'],
+  ['#fffbd9','#ffdd67','#efa823','#a25d0b'],
+  ['#e7fff1','#8df3b2','#29bf79','#096d56'],
+  ['#fff0de','#ffb880','#f47d3d','#a9431a']
+ ];
+ function shape(ctx:CanvasRenderingContext2D,kind:number){
+  ctx.beginPath();
+  if(kind===0){ctx.moveTo(192,30);ctx.bezierCurveTo(208,30,276,89,308,128);ctx.quadraticCurveTo(325,148,315,170);ctx.lineTo(220,326);ctx.quadraticCurveTo(192,361,164,326);ctx.lineTo(69,170);ctx.quadraticCurveTo(59,148,76,128);ctx.bezierCurveTo(108,89,176,30,192,30)}
+  else if(kind===1){ctx.moveTo(192,35);ctx.quadraticCurveTo(210,35,225,54);ctx.lineTo(320,150);ctx.quadraticCurveTo(340,172,320,194);ctx.lineTo(225,300);ctx.quadraticCurveTo(192,338,159,300);ctx.lineTo(64,194);ctx.quadraticCurveTo(44,172,64,150);ctx.lineTo(159,54);ctx.quadraticCurveTo(174,35,192,35)}
+  else if(kind===2){ctx.moveTo(192,60);ctx.bezierCurveTo(224,25,291,33,310,76);ctx.bezierCurveTo(343,149,274,228,210,300);ctx.quadraticCurveTo(192,321,174,300);ctx.bezierCurveTo(110,228,41,149,74,76);ctx.bezierCurveTo(93,33,160,25,192,60)}
+  else if(kind===3){ctx.moveTo(192,27);ctx.bezierCurveTo(225,30,307,169,307,222);ctx.bezierCurveTo(307,294,259,326,192,326);ctx.bezierCurveTo(125,326,77,294,77,222);ctx.bezierCurveTo(77,169,159,30,192,27)}
+  else if(kind===4){ctx.moveTo(100,55);ctx.quadraticCurveTo(192,37,284,55);ctx.quadraticCurveTo(326,64,320,105);ctx.quadraticCurveTo(307,188,320,269);ctx.quadraticCurveTo(326,310,284,319);ctx.quadraticCurveTo(192,337,100,319);ctx.quadraticCurveTo(58,310,64,269);ctx.quadraticCurveTo(77,188,64,105);ctx.quadraticCurveTo(58,64,100,55)}
+  else {ctx.ellipse(192,189,117,150,.12,0,Math.PI*2)}
+  ctx.closePath();
+ }
+ for(let kind=0;kind<6;kind++){
+  const canvas=document.createElement('canvas');canvas.width=384;canvas.height=384;const ctx=canvas.getContext('2d',{alpha:true});if(!ctx)continue;
+  const [light,bright,body,dark]=colors[kind];
+  shape(ctx,kind);ctx.save();ctx.shadowColor=dark;ctx.shadowBlur=15;ctx.shadowOffsetY=9;ctx.fillStyle=dark;ctx.fill();ctx.restore();
+  shape(ctx,kind);const base=ctx.createLinearGradient(70,34,300,335);base.addColorStop(0,light);base.addColorStop(.22,bright);base.addColorStop(.63,body);base.addColorStop(1,dark);ctx.fillStyle=base;ctx.fill();
+  ctx.save();shape(ctx,kind);ctx.clip();
+  const depth=ctx.createRadialGradient(135,87,3,182,170,235);depth.addColorStop(0,'rgba(255,255,255,.85)');depth.addColorStop(.22,'rgba(255,255,255,.14)');depth.addColorStop(.62,'rgba(255,255,255,0)');depth.addColorStop(1,'rgba(10,25,70,.35)');ctx.fillStyle=depth;ctx.fillRect(20,15,344,344);
+  ctx.globalAlpha=.25;ctx.fillStyle='#ffffff';ctx.beginPath();ctx.moveTo(70,137);ctx.quadraticCurveTo(146,105,192,147);ctx.lineTo(192,300);ctx.quadraticCurveTo(124,261,70,137);ctx.fill();
+  ctx.fillStyle=dark;ctx.globalAlpha=.18;ctx.beginPath();ctx.moveTo(192,147);ctx.quadraticCurveTo(257,100,321,151);ctx.quadraticCurveTo(284,267,192,300);ctx.closePath();ctx.fill();
+  ctx.globalAlpha=.8;const shine=ctx.createLinearGradient(0,65,0,175);shine.addColorStop(0,'rgba(255,255,255,.85)');shine.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=shine;ctx.beginPath();ctx.ellipse(154,100,58,23,-.45,0,Math.PI*2);ctx.fill();
+  ctx.globalAlpha=.48;ctx.strokeStyle='#ffffff';ctx.lineWidth=6;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(114,232);ctx.quadraticCurveTo(145,281,185,290);ctx.stroke();ctx.restore();
+  shape(ctx,kind);ctx.strokeStyle='rgba(255,255,255,.78)';ctx.lineWidth=6;ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,.96)';ctx.beginPath();ctx.ellipse(119,94,12,7,-.55,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(143,77,4,0,Math.PI*2);ctx.fill();
+  gemSprites[kind]=[canvas];progress((kind+1)/6);
+ }
 }

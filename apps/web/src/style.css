@@ -427,3 +427,18 @@ button:focus-visible, a:focus-visible, input:focus-visible, canvas:focus-visible
 .map-modal .levels{background:radial-gradient(ellipse at 50% 10%,#344a5e,#152a39 60%,#152037);border-color:#d8c29466}
 .map-modal .levels:before{border-color:#e5c88e;filter:drop-shadow(0 2px #352b27)}
 .map-modal .levels button.chosen{background:linear-gradient(#ead091,#a36f49);border-color:#fff0bf}
+
+/* Luminous Isles — a light, playful stage with the game HUD above the board. */
+.app,.app.world-1,.app.world-2,.app.world-3{background-color:#2e8f91!important;background-image:linear-gradient(180deg,#11797d70,#204f6499),url('/luminous-welcome.jpg')!important;background-size:cover!important;background-position:center!important}
+.app:after{opacity:.2;background:radial-gradient(ellipse at 50% 50%,transparent,#073b5166)}
+.game-card{background:linear-gradient(160deg,#dafaf0e6,#85d5d6e8)!important;border:2px solid #fff6dca8!important;box-shadow:0 14px 38px #15535d66,inset 0 1px #fff!important}
+.game-hud{width:100%;display:grid;grid-template-columns:1fr .8fr 1fr;gap:4px;align-items:center;padding:7px 9px;background:linear-gradient(#bdf9eb,#75d8cf);border:2px solid #fff9dc;border-radius:18px;box-shadow:0 4px 0 #2f9c9a,0 7px 12px #184d5c55;color:#176574}
+.hud-score,.hud-center,.hud-goals{min-width:0;text-align:center}.hud-label{display:block;font-weight:900;font-size:9px;letter-spacing:1px;color:#237886}.hud-stars{font-size:15px;letter-spacing:1px;color:#ffcd56;text-shadow:0 1px #b66a29}.hud-stars span{color:#fff0b8}.hud-score strong{font-size:12px;color:#155967}.hud-score .score-track{height:7px;margin:3px 0;background:#3f9d9a;box-shadow:inset 0 1px 3px #276c6d}.hud-score .score-track i{background:linear-gradient(90deg,#f6ab57,#fbe79b);box-shadow:none}
+.hud-center h2{font-size:clamp(10px,2.5vw,13px);white-space:nowrap;margin:0 0 2px;color:#237686;letter-spacing:.5px}.hud-center .move-box{display:inline-flex;align-items:baseline;gap:4px;min-width:0;padding:2px 8px;border-radius:11px;border:1px solid #fff9db;background:#effff3a8;color:#287282}.hud-center .move-box small{font-size:7px;color:#39868b}.hud-center .move-box strong{font-size:19px;color:#e98768;margin:0;text-shadow:0 1px white}
+.hud-goals .goal-strip{display:grid;gap:2px;justify-items:center;margin:3px 0 0}.hud-goals .goal-strip>div{padding:1px 4px;font-weight:800;font-size:clamp(8px,2.2vw,11px);background:#f8fff2aa;color:#246c73;border:0;border-radius:6px;white-space:nowrap}.hud-goals .goal-strip .goal-complete{color:#19765a}
+.board-shell{border-color:#fff2d4!important;background:linear-gradient(145deg,#fff8d5,#9dd5bf 12%,#3a9e9e 50%,#267681 90%,#ffe3ad)!important;box-shadow:0 4px 0 #267987,0 12px 28px #12495f77,inset 0 1px #fff!important}
+.board-stage{box-shadow:0 0 0 1px #246e77,inset 0 0 12px #185d6a}
+.booster{border:1px solid #fff4d3;background:linear-gradient(#a4eede,#53c1b5);box-shadow:0 3px 0 #328e8c,0 5px 10px #1d687466;color:#164f62}.booster b{color:#195d68}.booster small{color:#8f563a}.booster-orb{border:2px solid #fff8df;box-shadow:inset 0 1px 9px #fff9,0 3px 8px #1e6b7288}
+.tools{border-color:#87bfb3}.tool-icon{border-color:#fff7d5;color:#fff;box-shadow:0 2px 0 #3d9390}
+@media(max-width:850px){.game-card{backdrop-filter:none}.game-hud{padding:4px 6px}.hud-stars{font-size:13px}.board-shell{width:min(100%,calc(100dvh - 300px),520px)}}
+@media(max-height:600px) and (orientation:landscape){.game-hud{grid-column:2;grid-row:1 / 3;align-self:start;grid-template-columns:1fr 1fr 1fr;padding:3px}.hud-goals .goal-strip>div{font-size:8px}.board-shell{grid-row:1 / 5}.tools{grid-row:3}.boosters{grid-row:4}}
