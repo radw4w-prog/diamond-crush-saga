@@ -2,7 +2,10 @@ export type Gem = { id:number; kind:number; special?:'laser'|'laserV'|'bomb'|'bu
 export type Board = Gem[][];
 export type Pos = {r:number;c:number};
 export type Level = {number:number;seed:number;size:number;moves:number;target:number;hard:boolean;timeLimit:number|null;reward:number;obstacles:number;rulesVersion?:2|3|4};
-export function levelFor(n:number):Level { n=Math.max(1,Math.floor(n)); const hard=n%10===0; const phase=(n-1)%10; const base=25+Math.min(5,Math.floor(n/20))-Math.floor(phase/3); return {number:n,seed:(n*2654435761)>>>0,size:n<10?7:hard&&n>=30?9:8,moves:hard?Math.max(12,Math.floor((base+1)*.7)):base,target:900+n*220+(hard?1200:0),hard,timeLimit:n===7||n===11||hard&&n%20===0?120:null,reward:hard?100:50,obstacles:n<=12?0:n<4?0:Math.min(hard?14:8,Math.floor(n/3)),...(n===4||n===7?{rulesVersion:3 as const}:n>=9&&n%3===0?{rulesVersion:4 as const}:n<=12?{rulesVersion:2 as const}:{})}; }
+export function levelForV32(n:number):Level { n=Math.max(1,Math.floor(n)); const hard=n%10===0; const phase=(n-1)%10; const base=25+Math.min(5,Math.floor(n/20))-Math.floor(phase/3); return {number:n,seed:(n*2654435761)>>>0,size:n<10?7:hard&&n>=30?9:8,moves:hard?Math.max(12,Math.floor((base+1)*.7)):base,target:900+n*220+(hard?1200:0),hard,timeLimit:n===7||n===11||hard&&n%20===0?120:null,reward:hard?100:50,obstacles:n<=12?0:n<4?0:Math.min(hard?14:8,Math.floor(n/3)),...(n===4||n===7?{rulesVersion:3 as const}:n>=9&&n%3===0?{rulesVersion:4 as const}:n<=12?{rulesVersion:2 as const}:{})}; }
+/** More moves for pet levels; the frozen level object keeps old replays unchanged. */
+export function levelFor(n:number):Level {const level=levelForV32(n);return level.rulesVersion===3||level.rulesVersion===4?{...level,moves:level.moves+8}:level;}
+
 export function rng(seed:number):()=>number { let x=seed>>>0||1; return ()=>{x^=x<<13;x^=x>>>17;x^=x<<5;return (x>>>0)/4294967296;}; }
 type MatchGroup = {cells:Pos[]; horizontal:number; vertical:number};
 const key=(p:Pos)=>`${p.r},${p.c}`;

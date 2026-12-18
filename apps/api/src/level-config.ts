@@ -1,4 +1,4 @@
-import {levelFor,type Level} from '@diamond/shared';
+import {levelFor,levelForV32,type Level} from '@diamond/shared';
 
 type Override={config:string;forceHard:boolean};
 const FIELDS=['number','seed','size','moves','target','hard','timeLimit','reward','obstacles'] as const;
@@ -24,9 +24,10 @@ export function effectiveLevel(n:number,override:Override|null):unknown{
   const legacy=legacySeedLevel(n);
   const current=levelFor(n);
   // v27-v28 defaults: same stats as today, but no pet and no timed 7/11.
-  const v2={...current,rulesVersion:2 as const,timeLimit:null};
+  const previous=levelForV32(n);
+  const v2={...previous,rulesVersion:2 as const,timeLimit:null};
   const oldValues=Object.fromEntries(FIELDS.map(k=>[k,legacy[k]]));
-  if(sameObject(value,oldValues)||(n<=12&&sameObject(value,v2)))return current;
+  if(sameObject(value,oldValues)||sameObject(value,previous)||(n<=12&&sameObject(value,v2)))return current;
  }
  return {...value,hard:override.forceHard||value.hard};
 }

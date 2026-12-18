@@ -1,0 +1,12 @@
+level 1: random 100/100; greedy 100/100; stuck 0; errors 0
+level 2: random 100/100; greedy 100/100; stuck 0; errors 0
+level 3: random 98/100; greedy 100/100; stuck 0; errors 0
+level 4: random 10/100; greedy 35/100; stuck 0; errors 0
+level 5: random 99/100; greedy 100/100; stuck 0; errors 0
+level 6: random 99/100; greedy 100/100; stuck 0; errors 0
+level 7: random 14/100; greedy 27/100; stuck 0; errors 0
+level 8: random 95/100; greedy 100/100; stuck 0; errors 0
+level 9: random 19/100; greedy 48/100; stuck 0; errors 0
+level 10: random 51/100; greedy 100/100; stuck 0; errors 0
+level 11: random 96/100; greedy 100/100; stuck 0; errors 0
+level 12: random 14/100; greedy 47/100; stuck 0; errors 0
