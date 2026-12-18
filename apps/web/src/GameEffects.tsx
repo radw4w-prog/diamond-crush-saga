@@ -3,7 +3,7 @@ import type {EffectEvent,Board,Pos} from '@diamond/shared';
 
 export type EffectState={id:number;phase:'impact'|'birth';event:EffectEvent;board:Board};
 const palettes:Record<string,string>={laser:'#75e7ff',laserV:'#75e7ff',bomb:'#ffb35c',burst:'#ff88d7',nova:'#fff1a3'};
-const UNIT=72;
+const UNIT=84;
 
 export function GameEffects({effect,size}:{effect:EffectState|null;size:number}){
   const ref=useRef<HTMLCanvasElement>(null);
