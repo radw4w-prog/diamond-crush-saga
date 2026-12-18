@@ -392,3 +392,38 @@ button:focus-visible, a:focus-visible, input:focus-visible, canvas:focus-visible
 @media(max-width:380px) and (max-height:620px) and (orientation:portrait){
   .board-shell{width:min(100%,calc(100dvh - 312px));}
 }
+
+/* Crystal Isles: midnight atelier. Decorative layers are static while idle. */
+.app,.app.world-1,.app.world-2,.app.world-3{
+  background-color:#090f22!important;
+  background-image:linear-gradient(180deg,rgba(5,9,25,.25),rgba(6,10,26,.55) 70%,rgba(4,8,20,.79)),url('/crystal-isles-premium.jpg')!important;
+  background-position:center!important;background-size:cover!important;
+}
+.app:after{opacity:.42;background:radial-gradient(ellipse at 50% 35%,transparent 12%,rgba(5,8,23,.72) 100%)}
+.game-card{
+  background:linear-gradient(155deg,rgba(17,25,51,.84),rgba(8,13,29,.94))!important;
+  border:1px solid rgba(176,197,226,.25)!important;
+  box-shadow:0 24px 65px rgba(0,0,0,.58),inset 0 1px rgba(241,245,255,.12)!important;
+}
+.board-shell{
+  border:1px solid rgba(238,218,163,.72);
+  border-radius:19px;
+  background:linear-gradient(145deg,#f7d993 0%,#a37d4b 4%,#423451 10%,#14243c 47%,#0b1529 90%,#b38b55 100%);
+  box-shadow:0 4px 0 #16101c,0 17px 35px #000a,0 0 35px #59c8dc1c,inset 0 1px 1px #fff9;
+}
+.board-stage{border-radius:11px;overflow:hidden;box-shadow:0 0 0 1px #050b1bea,inset 0 0 18px #0007}
+.board{border-radius:10px;filter:none}
+.move-box,.progress-line,.tools{border-color:rgba(212,198,162,.25)}
+.booster{border-color:#d1b88855;background:linear-gradient(145deg,#27263c,#101b30);box-shadow:inset 0 1px #ffffff16,0 4px 10px #0005}
+.booster.armed{border-color:#ffe3a2;box-shadow:0 0 18px #f7cd8055,inset 0 1px #fff4}
+.booster-orb{border-color:#ffedc488;box-shadow:inset 0 1px 9px #ffffff80,0 3px 12px #0008}
+@media(max-width:850px){.app,.app.world-1,.app.world-2,.app.world-3{background-attachment:scroll!important}.game-card{backdrop-filter:none}}
+@media(prefers-reduced-motion:reduce){.board-shell,.booster,.booster-orb{transition:none!important;animation:none!important}}
+.sidebar,.focus-mode .sidebar{background:linear-gradient(160deg,#1b233c,#0b1021);border-color:#d9bd8755;box-shadow:8px 0 35px #000a}
+.sidebar .brand-icon{border-color:#ead29c99;background:linear-gradient(145deg,#465675,#263048);color:#ffdfa4}
+.sidebar .nav-item.active{background:linear-gradient(110deg,#374963,#53465c);box-shadow:inset 3px 0 #e8c994;color:#fff4de}
+.sidebar .daily-button{background:linear-gradient(105deg,#775a42,#a77c50);border-color:#ead09e}
+.modal,.intro-card,.result,.map-modal{background:linear-gradient(155deg,#202c46,#0e1629);border-color:#d8c29499;box-shadow:0 28px 80px #000d,inset 0 1px #fff3}
+.map-modal .levels{background:radial-gradient(ellipse at 50% 10%,#344a5e,#152a39 60%,#152037);border-color:#d8c29466}
+.map-modal .levels:before{border-color:#e5c88e;filter:drop-shadow(0 2px #352b27)}
+.map-modal .levels button.chosen{background:linear-gradient(#ead091,#a36f49);border-color:#fff0bf}

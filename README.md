@@ -5,6 +5,8 @@ Prototip jucabil match-3, cu interfață în română și engleză, React + Type
 ![Ecran desktop](docs/media/desktop.png)
 ![Ecran mobil](docs/media/mobile.png)
 
+**Etapă vizuală v20:** [Crystal Isles premium](docs/VIZUAL_PREMIUM_V20.md).
+
 ## Ce funcționează
 
 - Joc guest pe dispozitiv: tablă 7–9, swap, potrivire, cascade, scor, stele, nivele generate din seed, indicii, undo, shuffle contra monede, sigilii de funie și piese speciale: 4 în linie = laser orizontal/vertical, 5 = bombă 3×3, 6+ = nova de culoare, L/T = explozie în cruce. Două piese speciale schimbate între ele declanșează ambele efecte.

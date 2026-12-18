@@ -97,6 +97,21 @@ export function GameEffects({effect,size}:{effect:EffectState|null;size:number})
           ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.stroke();
           ctx.globalAlpha=(1-t)*.8;
           ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,radius*.72,0,Math.PI*2);ctx.stroke();
+          // Give each special a recognizable creation silhouette, without a perpetual idle animation.
+          ctx.lineWidth=3;ctx.globalAlpha=(1-t)*.9;ctx.beginPath();
+          if(item.special==='laser'||item.special==='laserV'){
+            const horizontal=item.special==='laser',length=UNIT*(.35+t*.65);
+            ctx.moveTo(x-(horizontal?length:0),y-(horizontal?0:length));
+            ctx.lineTo(x+(horizontal?length:0),y+(horizontal?0:length));
+          }else{
+            const rays=item.special==='nova'?8:item.special==='burst'?4:6;
+            for(let k=0;k<rays;k++){
+              const angle=k*Math.PI*2/rays+(item.special==='nova'?t*.35:0);
+              ctx.moveTo(x+Math.cos(angle)*radius*.55,y+Math.sin(angle)*radius*.55);
+              ctx.lineTo(x+Math.cos(angle)*radius*1.15,y+Math.sin(angle)*radius*1.15);
+            }
+          }
+          ctx.stroke();
           const particleCount=mobile?6:12;
           for(let k=0;k<particleCount;k++){
             const angle=(k/particleCount)*Math.PI*2+t*.7;
