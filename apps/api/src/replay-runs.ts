@@ -1,0 +1,69 @@
+import {randomInt} from 'node:crypto';
+import {Router,type Request,type Response,type NextFunction} from 'express';
+import rateLimit from 'express-rate-limit';
+import {PrismaClient} from '@prisma/client';
+import {z} from 'zod';
+import {InvalidReplayError,levelFor,makeBoard,replaySwaps} from '@diamond/shared';
+import {levelSchema} from './replay-preview';
+
+type AuthRequest=Request&{userId?:string};
+const ENGINE_VERSION=1,TTL_MS=30*60*1000;
+const point=z.object({r:z.number().int().min(0).max(9),c:z.number().int().min(0).max(9)}).strict();
+const finishInput=z.object({actions:z.array(z.object({from:point,to:point}).strict()).max(100)}).strict();
+const runId=z.string().min(1).max(128).regex(/^[a-z0-9]+$/);
+const wrap=(f:(req:AuthRequest,res:Response)=>Promise<unknown>)=>(req:AuthRequest,res:Response,next:NextFunction)=>{Promise.resolve(f(req,res)).catch(next)};
+
+/** Experimental persistent attempts. No rewards, leaderboard updates or game client integration. */
+export function createReplayRunRouter(db:PrismaClient){
+ const router=Router();
+ router.use((_req,res,next)=>{if(process.env.PERSISTENT_REPLAY_ENABLED!=='true')return res.status(404).json({error:'Not found'});next()});
+ const limit=(n:number)=>rateLimit({windowMs:60_000,limit:n,standardHeaders:true,legacyHeaders:false,keyGenerator:req=>(req as AuthRequest).userId!});
+ router.post('/start',limit(8),wrap(async(req,res)=>{
+  const {level:n}=z.object({level:z.number().int().min(1).max(1_000_000)}).strict().parse(req.body);
+  const u=await db.user.findUnique({where:{id:req.userId},select:{id:true,banned:true,maxLevel:true}});
+  if(!u||u.banned)return res.status(401).json({error:'Unauthorized'});
+  if(n>u.maxLevel)return res.status(403).json({error:'Level locked'});
+  const override=await db.levelOverride.findUnique({where:{level:n}});
+  let level;
+  try{level=levelSchema.parse(override?JSON.parse(override.config) as unknown:levelFor(n))}catch{return res.status(422).json({error:'Invalid level configuration'})}
+  if(level.number!==n)return res.status(422).json({error:'Invalid level configuration'});
+  if(override?.forceHard)level.hard=true;
+  if(level.timeLimit!==null)return res.status(422).json({error:'Timed levels are not supported'});
+  level.seed=randomInt(0,0x100000000);
+  try{makeBoard(level)}catch{return res.status(422).json({error:'Unable to generate a playable board'})}
+  const run=await db.replayRun.create({data:{userId:u.id,level:n,engineVersion:ENGINE_VERSION,config:JSON.stringify(level),expiresAt:new Date(Date.now()+TTL_MS)}});
+  return res.status(201).json({id:run.id,level,engineVersion:run.engineVersion,expiresAt:run.expiresAt,rewardsEnabled:false});
+ }));
+ router.get('/:id',limit(30),wrap(async(req,res)=>{
+  const id=runId.parse(req.params.id),u=await db.user.findUnique({where:{id:req.userId},select:{banned:true}});
+  if(!u||u.banned)return res.status(401).json({error:'Unauthorized'});
+  const run=await db.replayRun.findFirst({where:{id,userId:req.userId}});
+  if(!run)return res.status(404).json({error:'Run not found'});
+  const status=run.status==='OPEN'&&run.expiresAt<=new Date()?'EXPIRED':run.status;
+  return res.json({id:run.id,level:run.level,engineVersion:run.engineVersion,status,score:run.score,stars:run.stars,result:run.result,createdAt:run.createdAt,expiresAt:run.expiresAt,completedAt:run.completedAt,rewardsEnabled:false});
+ }));
+ router.post('/:id/cancel',limit(12),wrap(async(req,res)=>{
+  const id=runId.parse(req.params.id),u=await db.user.findUnique({where:{id:req.userId},select:{banned:true}});
+  if(!u||u.banned)return res.status(401).json({error:'Unauthorized'});
+  const run=await db.replayRun.findFirst({where:{id,userId:req.userId}});if(!run)return res.status(404).json({error:'Run not found'});
+  const updated=await db.replayRun.updateMany({where:{id,userId:req.userId,status:'OPEN',expiresAt:{gt:new Date()},user:{banned:false}},data:{status:'CANCELLED',completedAt:new Date()}});
+  if(!updated.count)return res.status(409).json({error:'Run is no longer open'});
+  return res.json({id,status:'CANCELLED',rewardsEnabled:false});
+ }));
+ router.post('/:id/finish',limit(12),wrap(async(req,res)=>{
+  const id=runId.parse(req.params.id),{actions}=finishInput.parse(req.body);
+  const u=await db.user.findUnique({where:{id:req.userId},select:{banned:true}});if(!u||u.banned)return res.status(401).json({error:'Unauthorized'});
+  const run=await db.replayRun.findFirst({where:{id,userId:req.userId}});if(!run)return res.status(404).json({error:'Run not found'});
+  if(run.status!=='OPEN'||run.expiresAt<=new Date())return res.status(409).json({error:'Run is no longer open'});
+  if(run.engineVersion!==ENGINE_VERSION)return res.status(409).json({error:'Unsupported replay engine version'});
+  let level;try{level=levelSchema.parse(JSON.parse(run.config) as unknown)}catch{return res.status(500).json({error:'Stored run is invalid'})}
+  if(level.number!==run.level||level.timeLimit!==null)return res.status(500).json({error:'Stored run is invalid'});
+  let result;try{result=replaySwaps(level,actions)}catch(e){if(e instanceof InvalidReplayError)return res.status(422).json({error:'Invalid replay',code:e.code,actionIndex:e.actionIndex});throw e}
+  if(result.status!=='won'&&result.status!=='lost')return res.status(422).json({error:'Run is not finished',status:result.status});
+  const completedAt=new Date();
+  const update=await db.replayRun.updateMany({where:{id,userId:req.userId,status:'OPEN',expiresAt:{gt:completedAt},user:{banned:false}},data:{status:'FINISHED',completedAt,score:result.score,stars:result.stars,result:result.status.toUpperCase()}});
+  if(!update.count)return res.status(409).json({error:'Run is no longer open'});
+  return res.json({id,status:'FINISHED',result:result.status.toUpperCase(),score:result.score,stars:result.stars,movesRemaining:result.movesRemaining,rewardsEnabled:false});
+ }));
+ return router;
+}

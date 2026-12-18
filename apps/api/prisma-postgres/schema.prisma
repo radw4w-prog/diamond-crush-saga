@@ -21,6 +21,7 @@ model User {
   updatedAt DateTime @updatedAt
   progress LevelProgress[]
   sessions GameSession[]
+  replayRuns ReplayRun[]
 }
 model LevelProgress {
   id String @id @default(cuid())
@@ -61,4 +62,23 @@ model AuditLog {
   action String
   details String
   createdAt DateTime @default(now())
+}
+
+// Experimental, no rewards: persisted server-issued swap-only replay attempts.
+model ReplayRun {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  level Int
+  engineVersion Int @default(1)
+  config String
+  status String @default("OPEN")
+  score Int?
+  stars Int?
+  result String?
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  completedAt DateTime?
+  @@index([userId, createdAt])
+  @@index([expiresAt])
 }
