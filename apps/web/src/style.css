@@ -282,3 +282,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, canvas:focus-visible
 @media(prefers-reduced-motion:reduce){
   .board-stage:after{animation:none;opacity:0}
 }
+
+/* Keep the smallest supported phone viewport inside the safe screen bounds. */
+@media(max-width:340px){
+  .board-shell{width:min(100%,calc(100vw - 34px))}
+}
