@@ -13,12 +13,12 @@ export function GameEffects({effect,size}:{effect:EffectState|null;size:number})
     if(!ctx)return;
     const mobile=window.matchMedia('(max-width: 850px)').matches;
     const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const scale=Math.min(mobile?1:1.5,Math.max(1,window.devicePixelRatio||1));
+    const scale=Math.min(mobile?1.5:2,Math.max(1,window.devicePixelRatio||1));
     canvas.width=Math.round(size*UNIT*scale);
     canvas.height=Math.round(size*UNIT*scale);
     const started=performance.now();
     const duration=reduced?1:mobile?210:effect.phase==='impact'?470:520;
-    let frame=0;
+    let frame=0,lastDraw=0;
     const pos=(p:Pos)=>({x:(p.c+.5)*UNIT,y:(p.r+.5)*UNIT});
 
     const shard=(x:number,y:number,color:string,t:number,index:number)=>{
@@ -38,6 +38,8 @@ export function GameEffects({effect,size}:{effect:EffectState|null;size:number})
     };
 
     const draw=(now:number)=>{
+      if(now-lastDraw<15){frame=requestAnimationFrame(draw);return}
+      lastDraw=now;
       const t=reduced?1:Math.min(1,(now-started)/duration);
       ctx.setTransform(scale,0,0,scale,0,0);
       ctx.clearRect(0,0,size*UNIT,size*UNIT);
