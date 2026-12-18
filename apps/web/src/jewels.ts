@@ -1,3 +1,4 @@
+import {prepareSpecialJewels} from './special-jewels';
 import {gemSprites} from './gemCache';
 
 /** Original, pre-rendered glass jewels: six rounded, recognisable silhouettes.
@@ -53,4 +54,5 @@ export async function prepareJewels(progress:(value:number)=>void):Promise<void>
   const timeout=setTimeout(()=>finish(false),5000);
   image.onload=()=>finish(true);image.onerror=()=>finish(false);image.src=`/vip-gems/${name}.png`;
  })));
+ prepareSpecialJewels();
 }
