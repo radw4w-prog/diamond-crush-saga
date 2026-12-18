@@ -19,7 +19,7 @@ function saveAvatar(value:Avatar){try{localStorage.setItem(AVATAR_KEY,value)}cat
 
 export function Journey({screen,onEnter,onPlay,onResumeGame}:{screen:'welcome'|'map';onEnter:()=>void;onPlay:(level:number)=>Promise<void>;onResumeGame?:()=>void}){
  const store=useStore(),ro=store.lang==='ro',t=(a:string,b:string)=>ro?a:b;
- const [avatar,setAvatar]=useState<Avatar>(readAvatar),[chooseAvatar,setChooseAvatar]=useState(false);
+ const [avatar,setAvatar]=useState<Avatar>(readAvatar),[chooseAvatar,setChooseAvatar]=useState(false),[logoError,setLogoError]=useState(false);
  const [auth,setAuth]=useState<'login'|'register'|null>(null),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[username,setUsername]=useState(''),[error,setError]=useState(''),[pending,setPending]=useState(false);
  const [loadingLevel,setLoadingLevel]=useState<number|null>(null),[searchOpen,setSearchOpen]=useState(false),[searchValue,setSearchValue]=useState('');
  const [focusLevel,setFocusLevel]=useState(store.level);
@@ -92,8 +92,8 @@ export function Journey({screen,onEnter,onPlay,onResumeGame}:{screen:'welcome'|'
  return <div className={`journey journey-${screen}`}>
   <div className="journey-languages" role="group" aria-label={t('Limba','Language')}><button type="button" aria-pressed={ro} onClick={()=>setLanguage('ro')}>RO</button><button type="button" aria-pressed={!ro} onClick={()=>setLanguage('en')}>EN</button></div>
   {screen==='welcome'?<main className="welcome-main">
-   <div className="welcome-mark" aria-hidden="true">✦</div><div className="welcome-eyebrow">CRYSTAL ISLES</div>
-   <h1>DIAMOND<br/><span>CRUSH SAGA</span></h1><p className="welcome-copy">{t('Aventura ta strălucitoare începe aici','Your sparkling adventure starts here')}</p>
+   {logoError&&<><div className="welcome-mark" aria-hidden="true">✦</div><div className="welcome-eyebrow">CRYSTAL ISLES</div></>}
+   <h1 className={logoError?'':'welcome-logo-heading'}>{logoError?<>DIAMOND<br/><span>CRUSH SAGA</span></>:<><span className="visually-hidden">DIAMOND CRUSH SAGA</span><img className="royal-welcome-logo" src="/royal-logo.png" alt="" onError={()=>setLogoError(true)}/></>}</h1><p className="welcome-copy">{t('Aventura ta strălucitoare începe aici','Your sparkling adventure starts here')}</p>
    <div className="welcome-actions">
     {store.token&&<button className="welcome-play" disabled={pending} onClick={()=>{requestImmersive();void continueAccount()}}>{pending?t('Se încarcă…','Loading…'):`${t('Continuă ca','Continue as')} ${store.username}`} <ChevronRight size={19}/></button>}
     <button className={store.token?'welcome-secondary':'welcome-play'} onClick={guest}>{t('Joacă drept invitat','Play as guest')} <ChevronRight size={19}/></button>

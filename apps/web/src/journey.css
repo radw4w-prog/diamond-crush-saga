@@ -67,3 +67,8 @@
 .island-segment .journey-node{border-color:#edc7ad;background:linear-gradient(#846297,#493455);box-shadow:0 3px 0 #25162c,0 5px 8px #130a1c99}.island-segment .journey-node.complete{background:linear-gradient(#9c78ad,#654975)}
 .island-segment .journey-node.current{background:linear-gradient(#ffe0ad,#c88977);border-color:#fff2d5;box-shadow:0 3px 0 #6c4047,0 0 18px #ffe5b4}.island-segment .journey-node.locked{background:linear-gradient(#766b80,#43384b);border-color:#b5a6b2;color:#f7eff8}
 .island-segment .player-pin{background:#624466;border-color:#ffe5c3}.map-controls button{background:linear-gradient(#8d7196,#4b355c);border-color:#edc7ad;box-shadow:0 3px 0 #2b1c36,0 6px 12px #0008}
+/* The supplied logo is decorative; the h1 remains accessible as text. */
+.visually-hidden{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+.welcome-main h1.welcome-logo-heading{display:block;width:min(74vw,330px);max-height:38dvh;margin:0;line-height:0;letter-spacing:normal}
+.royal-welcome-logo{display:block;width:100%;max-height:38dvh;object-fit:contain;filter:drop-shadow(0 8px 15px #12081b99)}
+@media(max-height:520px) and (orientation:landscape){.welcome-main h1.welcome-logo-heading{width:min(34vw,210px);max-height:27dvh}.royal-welcome-logo{max-height:27dvh}}
