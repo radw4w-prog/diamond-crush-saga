@@ -256,3 +256,29 @@ button:focus-visible, a:focus-visible, input:focus-visible, canvas:focus-visible
 @media(prefers-reduced-motion:reduce){
   .board-shell{transition:none}
 }
+
+
+/* Premium V4 · Crystal light sweep and glass depth. */
+.board-stage:after{
+  content:"";
+  position:absolute;
+  z-index:2;
+  inset:-65% -35%;
+  pointer-events:none;
+  background:linear-gradient(112deg,transparent 39%,rgba(220,248,255,.025) 46%,rgba(232,250,255,.16) 50%,rgba(180,220,255,.045) 54%,transparent 61%);
+  transform:translate3d(-58%,0,0) rotate(8deg);
+  animation:crystalLightSweep 12s ease-in-out infinite;
+  mix-blend-mode:screen;
+}
+@keyframes crystalLightSweep{
+  0%,12%{transform:translate3d(-58%,0,0) rotate(8deg);opacity:0}
+  24%{opacity:.9}
+  58%,100%{transform:translate3d(58%,0,0) rotate(8deg);opacity:0}
+}
+.board{backface-visibility:hidden}
+@media(max-width:850px){
+  .board-stage:after{animation-duration:16s;opacity:.72}
+}
+@media(prefers-reduced-motion:reduce){
+  .board-stage:after{animation:none;opacity:0}
+}
