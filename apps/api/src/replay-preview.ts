@@ -8,7 +8,7 @@ import {PrismaClient} from '@prisma/client';
 import {InvalidReplayError,makeBoard,replaySwaps} from '@diamond/shared';
 
 type AuthRequest=Request&{userId?:string};
-export const levelSchema=z.object({number:z.number().int().min(1).max(1_000_000),seed:z.number().int().min(0).max(0xffffffff),size:z.number().int().min(6).max(10),moves:z.number().int().min(1).max(100),target:z.number().int().min(1).max(100_000_000),hard:z.boolean(),timeLimit:z.number().int().positive().nullable(),reward:z.number().int().min(0).max(1_000_000),obstacles:z.number().int().min(0).max(50),rulesVersion:z.union([z.literal(2),z.literal(3),z.literal(4)]).optional()}).strict();
+export const levelSchema=z.object({number:z.number().int().min(1).max(1_000_000),seed:z.number().int().min(0).max(0xffffffff),size:z.number().int().min(6).max(10),moves:z.number().int().min(1).max(100),target:z.number().int().min(1).max(100_000_000),hard:z.boolean(),timeLimit:z.number().int().positive().nullable(),reward:z.number().int().min(0).max(1_000_000),obstacles:z.number().int().min(0).max(50),rulesVersion:z.union([z.literal(2),z.literal(3),z.literal(4),z.literal(5)]).optional()}).strict();
 const point=z.object({r:z.number().int().min(0).max(9),c:z.number().int().min(0).max(9)}).strict();
 const verifyInput=z.object({ticket:z.string().min(1).max(3000),actions:z.array(z.object({from:point,to:point}).strict()).max(100)}).strict();
 const tokenData=z.object({sub:z.string().min(1),purpose:z.literal('replay-preview-v1'),level:levelSchema}).passthrough();

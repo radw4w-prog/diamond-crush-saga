@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {levelFor,makeBoard,validMoves,swap,activateBooster,goalsFor,shuffleBoard,type Board} from './index';
+import {levelFor,makeBoard,validMoves,swap,activateBooster,goalsFor,shuffleBoard,levelForV33,type Board} from './index';
 import {replaySwaps} from './replay';
 import {replayActions,type ReplayAction} from './replay-actions';
 function board():Board{return Array.from({length:7},(_,r)=>Array.from({length:7},(_,c)=>({id:r*7+c,kind:(r*2+c)%6})))}
@@ -16,5 +16,5 @@ describe('rescue pet rules version 3',()=>{
   }
   expect(state.petsRescued).toBe(1);const undone=replayActions(level,[...actions,{type:'undo'}]);expect(undone.petsRescued).toBe(0);expect(undone.board.flat().some(g=>g.pet)).toBe(true);
  });
- it('rejects a replay move that tries to swap a pet',()=>{const l=levelFor(4),b=makeBoard(l),r=b.findIndex(row=>row.some(g=>g.pet)),c=b[r].findIndex(g=>g.pet);expect(()=>replaySwaps(l,[{from:{r,c},to:{r:r+1,c}}])).toThrow(/locked-gem/)});
+ it('rejects a replay move that tries to swap a pet',()=>{const l=levelForV33(4),b=makeBoard(l),r=b.findIndex(row=>row.some(g=>g.pet)),c=b[r].findIndex(g=>g.pet);expect(()=>replaySwaps(l,[{from:{r,c},to:{r:r+1,c}}])).toThrow(/locked-gem/)});
 });
