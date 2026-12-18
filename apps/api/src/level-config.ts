@@ -20,13 +20,13 @@ export function effectiveLevel(n:number,override:Override|null):unknown{
  const parsed:unknown=JSON.parse(override.config);
  if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))return parsed;
  const value=parsed as Record<string,unknown>;
- if(n>=1&&n<=12&&!override.forceHard){
+ if(n>=1&&!override.forceHard&&(n<=12||(n<=50&&levelFor(n).rulesVersion===4))){
   const legacy=legacySeedLevel(n);
   const current=levelFor(n);
   // v27-v28 defaults: same stats as today, but no pet and no timed 7/11.
   const v2={...current,rulesVersion:2 as const,timeLimit:null};
   const oldValues=Object.fromEntries(FIELDS.map(k=>[k,legacy[k]]));
-  if(sameObject(value,oldValues)||sameObject(value,v2))return current;
+  if(sameObject(value,oldValues)||(n<=12&&sameObject(value,v2)))return current;
  }
  return {...value,hard:override.forceHard||value.hard};
 }

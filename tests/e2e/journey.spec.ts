@@ -42,7 +42,7 @@ for(const [width,height] of [[320,568],[844,390]] as const)test(`welcome and map
 test('winning unlocks the next level and moves the avatar',async({page})=>{
  const level={...levelFor(1),target:1};await page.route('**/api/levels/1',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(level)}));
  await page.goto('/');await page.getByRole('button',{name:'Joacă drept invitat'}).click();await page.getByRole('button',{name:'Continuă aventura'}).click();await page.getByRole('button',{name:'Nivelul 1',exact:true}).click();await page.getByRole('button',{name:'Să jucăm!'}).click();await expect(page.locator('.intro-card')).toHaveCount(0);
- const [from,to]=validMoves(makeBoard(level))[0],rect=await page.locator('canvas.board').boundingBox();if(!rect)throw Error('No board');for(const p of [from,to])await page.mouse.click(rect.x+(p.c+.5)*rect.width/level.size,rect.y+(p.r+.5)*rect.height/level.size);
+ level.seed=Number(await page.locator('canvas.board').getAttribute('data-attempt-seed'));const [from,to]=validMoves(makeBoard(level))[0],rect=await page.locator('canvas.board').boundingBox();if(!rect)throw Error('No board');for(const p of [from,to])await page.mouse.click(rect.x+(p.c+.5)*rect.width/level.size,rect.y+(p.r+.5)*rect.height/level.size);
  await expect(page.getByRole('heading',{name:'Nivel complet!'})).toBeVisible();await page.getByRole('button',{name:'Harta nivelurilor'}).last().click();await expect(page.getByRole('button',{name:'Nivelul 2',exact:true})).toBeEnabled();await expect(page.getByRole('button',{name:'Nivelul 3 blocat'})).toBeDisabled();await expect(page.locator('.journey-node-wrap').filter({has:page.getByRole('button',{name:'Nivelul 2',exact:true})}).getByLabel('Poziția ta')).toBeVisible();
 });
 
