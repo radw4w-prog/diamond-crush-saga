@@ -500,3 +500,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, canvas:focus-visible
 @media(max-height:650px) and (orientation:portrait){
  .modal.intro-card{padding:13px 20px 12px}.modal.intro-card:before{margin-bottom:2px;font-size:9px}.intro-card .intro-badge{width:46px;height:46px;font-size:24px;margin:0 auto 5px}.intro-card .modal-kicker{font-size:9px}.intro-card h2{font-size:22px!important;margin:4px 0}.intro-card p{font-size:11px;margin:0 auto 6px}.intro-card .intro-goals{gap:4px;margin:7px 0}.intro-card .intro-goals>div{padding:5px 10px;font-size:11px}.intro-card .intro-goals span{font-size:14px}.intro-card .intro-meta{margin:7px 0;gap:10px}.intro-card .pet-picker-wrap{margin:5px 0}.intro-card .pet-picker-trigger img{width:34px;height:34px}.intro-card .primary{min-height:42px}.intro-card .dialog-home{margin-top:3px;padding:4px}
 }
+
+/* The decorative frame follows the actual outline rather than the canvas box. */
+.board-shell.board-shell-shaped{background:none!important;border:0!important;box-shadow:none!important;padding:0!important}
+.board-shell-shaped .board-stage{border-radius:0;box-shadow:none;position:relative}
+.board-shape-border{position:absolute;inset:0;width:100%;height:100%;z-index:5;pointer-events:none;overflow:visible}
+.board-shape-border polygon{fill:none;stroke:#f2ca9c;stroke-width:.13;stroke-linejoin:round;paint-order:stroke}

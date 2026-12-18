@@ -24,12 +24,12 @@ export function replaySwaps(level:Level,actions:readonly ReplayMove[]):ReplayRes
   const action=actions[i],a=action?.from,b=action?.to,n=board.length;
   const validPos=(p:Pos|undefined):p is Pos=>Boolean(p&&Number.isInteger(p.r)&&Number.isInteger(p.c)&&p.r>=0&&p.r<n&&p.c>=0&&p.c<n);
   if(!validPos(a)||!validPos(b)||Math.abs(a.r-b.r)+Math.abs(a.c-b.c)!==1)throw new InvalidReplayError('invalid-move',i);
-  if(board[a.r][a.c].ice||board[a.r][a.c].cage||board[b.r][b.c].ice||board[b.r][b.c].cage||board[a.r][a.c].void||board[b.r][b.c].void||(level.rulesVersion!==5&&(board[a.r][a.c].pet||board[b.r][b.c].pet))||(board[a.r][a.c].pet&&board[b.r][b.c].pet))throw new InvalidReplayError('locked-gem',i);
-  const specialCombo=Boolean(board[a.r][a.c].special&&board[b.r][b.c].special),swapped=swap(board,a,b,level.rulesVersion===5);
-  if(!validMoves(board,level.rulesVersion===5).some(([x,y])=>(x.r===a.r&&x.c===a.c&&y.r===b.r&&y.c===b.c)||(x.r===b.r&&x.c===b.c&&y.r===a.r&&y.c===a.c)))throw new InvalidReplayError('no-match',i);
+  if(board[a.r][a.c].ice||board[a.r][a.c].cage||board[b.r][b.c].ice||board[b.r][b.c].cage||board[a.r][a.c].void||board[b.r][b.c].void||((level.rulesVersion!==5&&level.rulesVersion!==6)&&(board[a.r][a.c].pet||board[b.r][b.c].pet))||(board[a.r][a.c].pet&&board[b.r][b.c].pet))throw new InvalidReplayError('locked-gem',i);
+  const specialCombo=Boolean(board[a.r][a.c].special&&board[b.r][b.c].special),swapped=swap(board,a,b,(level.rulesVersion===5||level.rulesVersion===6));
+  if(!validMoves(board,(level.rulesVersion===5||level.rulesVersion===6)).some(([x,y])=>(x.r===a.r&&x.c===a.c&&y.r===b.r&&y.c===b.c)||(x.r===b.r&&x.c===b.c&&y.r===a.r&&y.c===a.c)))throw new InvalidReplayError('no-match',i);
   const resolved=resolveBoard(swapped,level.seed+score+movesRemaining*997,b,specialCombo?[a,b]:undefined);
   board=resolved.board;
-  if(!validMoves(board,level.rulesVersion===5).length){const shuffled=shuffleBoard(board,level.seed+score+movesRemaining+123,level.rulesVersion===5);if(shuffled)board=shuffled;else status='stuck'}
+  if(!validMoves(board,(level.rulesVersion===5||level.rulesVersion===6)).length){const shuffled=shuffleBoard(board,level.seed+score+movesRemaining+123,(level.rulesVersion===5||level.rulesVersion===6));if(shuffled)board=shuffled;else status='stuck'}
   score+=resolved.score;movesRemaining--;iceBroken+=resolved.iceBroken;petsRescued+=resolved.petsRescued;comboCount+=resolved.combos>=2?1:0;
   resolved.clearedByKind.forEach((count,k)=>{collected[k]+=count});
   const done=goalsFor(level).every(g=>(g.type==='score'?score:g.type==='ice'?iceBroken:g.type==='combo'?comboCount:g.type==='pet'?petsRescued:collected[g.kind||0])>=g.target);

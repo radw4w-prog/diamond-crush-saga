@@ -9,17 +9,17 @@ function progress(level:Level,s:State):number {
 function finished(level:Level,s:State):boolean{return progress(level,s)>=goalsFor(level).length-1e-9;}
 function apply(level:Level,s:State,[a,b]:Choice):State {
  const pair=Boolean(s.board[a.r][a.c].special&&s.board[b.r][b.c].special);
- const r=resolveBoard(swap(s.board,a,b,level.rulesVersion===5),level.seed+s.score+s.moves*997,b,pair?[a,b]:undefined);
+ const r=resolveBoard(swap(s.board,a,b,(level.rulesVersion===5||level.rulesVersion===6)),level.seed+s.score+s.moves*997,b,pair?[a,b]:undefined);
  return {board:r.board,score:s.score+r.score,moves:s.moves-1,pets:s.pets+r.petsRescued,ice:s.ice+r.iceBroken,combos:s.combos+(r.combos>=2?1:0),collected:s.collected.map((x,i)=>x+r.clearedByKind[i])};
 }
 function run(level:Level,policy:'random'|'greedy'):{won:boolean;stuck:boolean} {
  let s:State={board:makeBoard(level),score:0,moves:level.moves,pets:0,ice:0,combos:0,collected:[0,0,0,0,0,0]};const random=rng(level.seed^0x5a5a5a5a);
- while(s.moves>0){const options=validMoves(s.board,level.rulesVersion===5);if(!options.length)return {won:false,stuck:true};
+ while(s.moves>0){const options=validMoves(s.board,(level.rulesVersion===5||level.rulesVersion===6));if(!options.length)return {won:false,stuck:true};
   let next:State;
   if(policy==='random')next=apply(level,s,options[Math.floor(random()*options.length)]);
   else {let best=-Infinity;next=apply(level,s,options[0]);for(const choice of options){const candidate=apply(level,s,choice);const petDistance=candidate.board.flatMap((row,r)=>row.filter(g=>g.pet).map(()=>r)).reduce((a,b)=>a+b,0);const score=progress(level,candidate)+petDistance/(100*level.size)+candidate.score/1e9;if(score>best){best=score;next=candidate}}}
   // Mirrors the game's shuffle seed, which uses the pre-move score and moves.
-  if(!validMoves(next.board,level.rulesVersion===5).length){const shuffled=shuffleBoard(next.board,level.seed+s.score+s.moves+123,level.rulesVersion===5);if(shuffled)next.board=shuffled;else return {won:finished(level,next),stuck:true}}
+  if(!validMoves(next.board,(level.rulesVersion===5||level.rulesVersion===6)).length){const shuffled=shuffleBoard(next.board,level.seed+s.score+s.moves+123,(level.rulesVersion===5||level.rulesVersion===6));if(shuffled)next.board=shuffled;else return {won:finished(level,next),stuck:true}}
   s=next;if(finished(level,s))return {won:true,stuck:false};
  }return {won:false,stuck:false};
 }
