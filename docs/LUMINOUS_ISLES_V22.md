@@ -1,3 +1,5 @@
+> Actualizare v23: tema de joc a fost înlocuită cu [Obsidian Atelier](OBSIDIAN_ATELIER_V23.md).
+
 # Luminous Isles — direcție vizuală v22
 
 Noua direcție vizuală folosește turcoaz, coral, crem și aur. Fundalurile de meniu și hartă sunt ilustrații originale generate cu AI, incluse local; imaginea trimisă ca referință nu este inclusă sau copiată în joc.

@@ -7,6 +7,8 @@ Prototip jucabil match-3, cu interfață în română și engleză, React + Type
 
 **Etapă vizuală v20:** [Crystal Isles premium](docs/VIZUAL_PREMIUM_V20.md).
 
+**Redesenare v23:** [Obsidian Atelier](docs/OBSIDIAN_ATELIER_V23.md).
+
 **Noua direcție vizuală v22:** [Luminous Isles](docs/LUMINOUS_ISLES_V22.md).
 
 **Meniu, autentificare și hartă v21:** [MENIU_HARTA_V21](docs/MENIU_HARTA_V21.md). Progresul guest nu este încă transferat la cont.

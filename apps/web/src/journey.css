@@ -57,3 +57,13 @@
 .map-controls button{width:42px;height:42px;border-radius:50%;border:2px solid #fff5dc;background:linear-gradient(#80d5cb,#309a96);box-shadow:0 3px 0 #287774,0 6px 12px #20575b77;color:white;font-size:21px;font-weight:800}
 @media(max-height:520px) and (orientation:landscape){.journey-map .journey-header{padding-top:4px}.journey-map .journey-header .avatar-toggle{top:12px;right:120px}}
 .island-segment .journey-node.large-number strong{font-size:clamp(8px,2.4vw,12px);letter-spacing:-.5px}
+/* Obsidian Atelier: one coherent visual world across welcome and journey. */
+.journey-welcome:before{background:linear-gradient(180deg,#08051b55,#0906178c 60%,#050313c9),url('/vip-chamber.jpg') center/cover}
+.journey-welcome .welcome-mark{background:linear-gradient(145deg,#f8d1ff,#9e61bd 45%,#38204f);border-color:#ffe5c2;box-shadow:0 6px 0 #2a193c,0 0 38px #c875ef88}
+.journey-welcome .welcome-eyebrow{color:#f1c997;text-shadow:0 2px 4px #160c24}.journey-welcome .welcome-copy,.journey-welcome .welcome-footnote{color:#f4e5f3;text-shadow:0 2px 5px #11091d}
+.journey-welcome .welcome-play{background:linear-gradient(#c68db3,#80547f);border-color:#f2d1b0;box-shadow:0 5px 0 #3b264b,0 9px 20px #0008}.journey-welcome .welcome-secondary{background:linear-gradient(#6d547c,#342444);border-color:#d9b9ad;box-shadow:0 5px 0 #1b1428,0 9px 18px #0008}
+.journey-map:before,.journey-map .journey-scroll{background:#171027}.island-segment{background-image:url('/vip-map.jpg')}
+.journey-map .journey-header{background:linear-gradient(#100b20ed,#261c36c4,transparent)}.journey-map .journey-header .avatar-toggle{background:#543d5e;border-color:#edcaaa}.journey-map .journey-header h1,.journey-map .journey-header p{text-shadow:0 2px 4px #130b1f}
+.island-segment .journey-node{border-color:#edc7ad;background:linear-gradient(#846297,#493455);box-shadow:0 3px 0 #25162c,0 5px 8px #130a1c99}.island-segment .journey-node.complete{background:linear-gradient(#9c78ad,#654975)}
+.island-segment .journey-node.current{background:linear-gradient(#ffe0ad,#c88977);border-color:#fff2d5;box-shadow:0 3px 0 #6c4047,0 0 18px #ffe5b4}.island-segment .journey-node.locked{background:linear-gradient(#766b80,#43384b);border-color:#b5a6b2;color:#f7eff8}
+.island-segment .player-pin{background:#624466;border-color:#ffe5c3}.map-controls button{background:linear-gradient(#8d7196,#4b355c);border-color:#edc7ad;box-shadow:0 3px 0 #2b1c36,0 6px 12px #0008}

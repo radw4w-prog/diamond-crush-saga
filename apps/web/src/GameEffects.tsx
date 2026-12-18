@@ -57,6 +57,10 @@ export function GameEffects({effect,size}:{effect:EffectState|null;size:number})
           gradient.addColorStop(1,'rgba(147,84,255,0)');
           ctx.fillStyle=gradient;
           ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fill();
+          if(index%(mobile?3:2)===0){
+            ctx.save();ctx.globalAlpha=(1-t)*.7;ctx.strokeStyle='#ffe8ce';ctx.lineWidth=Math.max(1,3*(1-t));
+            ctx.beginPath();ctx.arc(x,y,8+radius*.8*t,0,Math.PI*2);ctx.stroke();ctx.restore();
+          }
           if(index%(mobile?2:1)===0)for(let k=0;k<(mobile?4:8);k++)shard(x,y,'#b9edff',t,k+index);
         }
 

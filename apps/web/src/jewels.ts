@@ -2,7 +2,7 @@ import {gemSprites} from './gemCache';
 
 /** Original, pre-rendered glass jewels: six rounded, recognisable silhouettes.
  * Rendered once at startup; the animation loop only draws cached canvases. */
-export async function prepareJewels(progress:(value:number)=>void):Promise<void>{
+async function prepareFallbackJewels(progress:(value:number)=>void):Promise<void>{
  const colors=[
   ['#f3d5ff','#c58aff','#773ccb','#3b1f78'],
   ['#e6ffff','#72e9fa','#1a9fc8','#0c5d95'],
@@ -36,4 +36,21 @@ export async function prepareJewels(progress:(value:number)=>void):Promise<void>
   ctx.fillStyle='rgba(255,255,255,.96)';ctx.beginPath();ctx.ellipse(119,94,12,7,-.55,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(143,77,4,0,Math.PI*2);ctx.fill();
   gemSprites[kind]=[canvas];progress((kind+1)/6);
  }
+}
+
+/** Original pre-rendered gemstone artwork, with the procedural renderer as a fallback. */
+export async function prepareJewels(progress:(value:number)=>void):Promise<void>{
+ await prepareFallbackJewels(()=>{});
+ const paths=['purple','blue','red','yellow','green','orange'];
+ let completed=0;
+ await Promise.all(paths.map((name,index)=>new Promise<void>(resolve=>{
+  const image=new Image();let done=false;
+  const finish=(ok:boolean)=>{
+   if(done)return;done=true;clearTimeout(timeout);
+   if(ok){const canvas=document.createElement('canvas');canvas.width=320;canvas.height=320;const ctx=canvas.getContext('2d');if(ctx){ctx.drawImage(image,0,0,320,320);gemSprites[index]=[canvas]}}
+   completed++;progress(completed/paths.length);resolve();
+  };
+  const timeout=setTimeout(()=>finish(false),5000);
+  image.onload=()=>finish(true);image.onerror=()=>finish(false);image.src=`/vip-gems/${name}.png`;
+ })));
 }

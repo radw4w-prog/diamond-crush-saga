@@ -1,3 +1,4 @@
+import {requestImmersive} from './immersive';
 import {useEffect,useLayoutEffect,useRef,useState,type FormEvent} from 'react';
 import {ChevronRight,Lock,Search,UserRound,X} from 'lucide-react';
 import {apiUrl} from './api';
@@ -73,12 +74,14 @@ export function Journey({screen,onEnter,onPlay,onResumeGame}:{screen:'welcome'|'
   }catch(e){setError(e instanceof Error?e.message:t('Conexiune indisponibilă.','Connection unavailable.'))}finally{setPending(false)}
  }
  async function playLevel(n:number){
+  requestImmersive();
   if(loadingLevel!==null)return;
   useStore.getState().refreshLives(Date.now());
   if(useStore.getState().lives<1){setError(t('Nu mai ai vieți. Revino după regenerare.','No lives left. Wait for regeneration.'));return}
   setError('');setLoadingLevel(n);try{await onPlay(n)}catch{setError(t('Nivelul nu a putut fi pornit. Încearcă din nou.','Could not start the level. Please retry.'))}finally{setLoadingLevel(null)}
  }
  function guest(){
+  requestImmersive();
   if(store.token){
    if(!window.confirm(t('Pentru a continua ca invitat trebuie să te deconectezi. Progresul local curent va fi resetat; progresul contului salvat pe server rămâne. Continui?','To continue as a guest you must sign out. Current local progress will reset; account progress saved on the server remains. Continue?')))return;
    store.logout();
@@ -92,7 +95,7 @@ export function Journey({screen,onEnter,onPlay,onResumeGame}:{screen:'welcome'|'
    <div className="welcome-mark" aria-hidden="true">✦</div><div className="welcome-eyebrow">CRYSTAL ISLES</div>
    <h1>DIAMOND<br/><span>CRUSH SAGA</span></h1><p className="welcome-copy">{t('Aventura ta strălucitoare începe aici','Your sparkling adventure starts here')}</p>
    <div className="welcome-actions">
-    {store.token&&<button className="welcome-play" disabled={pending} onClick={()=>void continueAccount()}>{pending?t('Se încarcă…','Loading…'):`${t('Continuă ca','Continue as')} ${store.username}`} <ChevronRight size={19}/></button>}
+    {store.token&&<button className="welcome-play" disabled={pending} onClick={()=>{requestImmersive();void continueAccount()}}>{pending?t('Se încarcă…','Loading…'):`${t('Continuă ca','Continue as')} ${store.username}`} <ChevronRight size={19}/></button>}
     <button className={store.token?'welcome-secondary':'welcome-play'} onClick={guest}>{t('Joacă drept invitat','Play as guest')} <ChevronRight size={19}/></button>
     <button className="welcome-secondary" onClick={()=>{setError('');setAuth('login')}}><UserRound size={19}/>{store.token?t('Schimbă contul','Switch account'):t('Conectare / Cont nou','Sign in / Create account')}</button>
    </div>{error&&!auth&&<p role="alert" className="journey-error">{error}</p>}{error&&!auth&&store.token&&<button className="journey-link" onClick={onEnter}>{t('Continuă offline cu datele locale','Continue offline with local data')}</button>}<p className="welcome-footnote">{t('Invitat: progresul se păstrează pe acest dispozitiv.','Guest: progress is saved on this device.')}</p>
