@@ -196,3 +196,63 @@ button:focus-visible, a:focus-visible, input:focus-visible, canvas:focus-visible
 @media(hover:none){
   .booster:hover,.tools button:not(:disabled):hover .tool-icon{transform:none;filter:none}
 }
+
+
+/* Premium V3 · Crystal Motion: responsive board, touch ergonomics and fluid rendering. */
+.board-shell{
+  width:min(100%,600px);
+  margin-inline:auto;
+  box-sizing:border-box;
+}
+.board-stage{width:100%;max-width:520px;margin-inline:auto;touch-action:none}
+.board{
+  display:block;
+  width:100%;
+  height:auto;
+  aspect-ratio:1/1;
+  image-rendering:auto;
+  touch-action:none;
+  -webkit-user-select:none;
+  user-select:none;
+  -webkit-touch-callout:none;
+  overscroll-behavior:contain;
+}
+.effects-canvas{display:block;touch-action:none}
+@media(max-width:850px){
+  .content,.focus-mode .content{padding-left:clamp(10px,3vw,22px);padding-right:clamp(10px,3vw,22px)}
+  .game-card{padding:clamp(10px,2.8vw,20px)}
+  .board-shell{width:min(100%,calc(100vw - 28px));padding:clamp(6px,1.8vw,10px)}
+  .board-stage{max-width:100%}
+  .tools{gap:5px;padding-top:12px}
+  .tools button{min-width:0;gap:6px}
+  .tools b{font-size:clamp(10px,2.7vw,12px)}
+  .tools small{font-size:clamp(8px,2.2vw,10px)}
+  .booster{min-width:0;padding:8px 6px}
+  .booster-orb{flex:0 0 auto}
+}
+@media(max-width:520px){
+  .game-top{gap:8px}
+  .level-heading{min-width:0;gap:8px}
+  .level-heading h2{font-size:clamp(15px,4vw,19px)}
+  .move-box{min-width:58px;padding:6px 8px}
+  .progress-line{gap:8px;margin:14px 0}
+  .progress-line>div:first-child,.progress-line .target{min-width:52px}
+  .board-caption{font-size:9px;padding:8px 0 0}
+}
+@media(max-height:520px) and (orientation:landscape){
+  .content,.focus-mode .content{padding-top:12px;padding-bottom:16px}
+  .heading{margin-bottom:12px}
+  .game-layout{align-items:start}
+  .board-shell{width:min(52vw,calc(100dvh - 150px),520px)}
+  .game-card{padding:10px 12px}
+  .progress-line{margin:8px 0}
+  .tools{padding-top:8px}
+  .right-rail{gap:8px}
+}
+@media(hover:hover) and (pointer:fine){
+  .board-shell{transition:box-shadow .25s ease,border-color .25s ease}
+  .board-shell:hover{border-color:#e0f7ff;box-shadow:0 6px 0 #09152d,0 16px 38px #000c,0 0 34px #62d8ff2b,inset 0 1px #fff9}
+}
+@media(prefers-reduced-motion:reduce){
+  .board-shell{transition:none}
+}
