@@ -7,9 +7,10 @@ import {gemSprites} from './gemCache';
  */
 export async function prepareJewels(progress:(value:number)=>void):Promise<void>{
   const names=['amethyst','cyan','ruby','topaz','emerald','amber'];
+  let completed=0;
   const images=await Promise.all(names.map(name=>new Promise<HTMLImageElement>((resolve,reject)=>{
     const image=new Image();
-    image.onload=()=>{progress(imagesLoaded()/names.length);resolve(image)};
+    image.onload=()=>resolve(image);
     image.onerror=()=>reject(new Error(`Could not load jewel ${name}`));
     image.decoding='async';
     image.src=`/jewel-${name}.png`;
@@ -27,7 +28,6 @@ export async function prepareJewels(progress:(value:number)=>void):Promise<void>
     ['#ffd5e4','#fa527e','#74122e'],['#fff2bb','#ffc64d','#80500d'],
     ['#d6ffdf','#55e6a1','#07583d'],['#ffe2c4','#ff9a50','#77320e']
   ];
-  let completed=0;
   for(let i=0;i<images.length;i++){
     const canvas=document.createElement('canvas');
     canvas.width=384;canvas.height=384;
@@ -90,5 +90,4 @@ export async function prepareJewels(progress:(value:number)=>void):Promise<void>
     gemSprites[i]=[canvas];
     progress(++completed/names.length);
   }
-  function imagesLoaded(){return completed;}
 }
