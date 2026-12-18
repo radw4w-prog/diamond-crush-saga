@@ -1,0 +1,7 @@
+# V28 — misiuni locale fără recompense
+
+Centrul de aventură afișează patru misiuni funcționale: zilnic o victorie și 50 de diamante, săptămânal cinci victorii și 300 de diamante. Numărăm diamantele eliminate în niveluri câștigate, inclusiv cele eliminate folosind puteri și cele din niveluri rejucate. Înfrângerile, Survival și rundele abandonate nu se numără. Rezultatul acumulat al unei runde este luat în calcul o singură dată la victorie; undo-ul înainte de victorie se reflectă în totalul final.
+
+Progresul este separat, în localStorage (`diamond-crush-missions-local-v1`), comun jucătorilor și conturilor de pe același dispozitiv/browser, nesincronizat cu serverul. Nu se importă rezultate anterioare, iar ștergerea datelor browserului îl șterge. Ziua se încheie la 00:00 UTC, săptămâna începe luni la 00:00 UTC; progresul dintr-o rundă este atribuit perioadei în care se obține victoria. În această etapă NU există cufere, premii sau monede pentru misiuni, nici verificare anti-cheat. Cadoul zilnic preexistent este independent și neschimbat. Regulile economiei și datele serverului nu au fost modificate.
+
+Testare: build, 62 teste unitare, nouă teste browser focalizate (inclusiv victorie, persistare, înfrângere, monede nemodificate și accesibilitate redusă). Interfața de misiuni inspectată într-un browser mobil 390x844. Nu s-a rulat toată suita browser în această etapă, nu s-a testat un telefon fizic. Pet-ul, tabla neregulată și nivelurile extinse nu sunt implementate de această etapă.
