@@ -22,6 +22,8 @@ Prototip jucabil match-3, cu interfață în română și engleză, React + Type
 
 **Replay extins:** endpointuri experimentale izolate, fără recompense și blocate în producție: [REPLAY_ACTIUNI_LAB](docs/REPLAY_ACTIUNI_LAB.md).
 
+**Decontare replay în laborator:** [TRANZACTII_REPLAY_LAB](docs/TRANZACTII_REPLAY_LAB.md), fără impact asupra monedelor jocului.
+
 **Economie:** portofelul și inventarul de laborator sunt izolate și blocate în producție; jocul încă nu folosește o economie sincronizată. Consultați [ECONOMIE_LAB](docs/ECONOMIE_LAB.md).
 
 ## Pornire locală (Node 20+, npm)

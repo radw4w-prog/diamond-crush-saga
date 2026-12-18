@@ -7,6 +7,7 @@ import {InvalidReplayError,levelFor,makeBoard,replaySwaps,replayActions} from '@
 import {levelSchema} from './replay-preview';
 
 type AuthRequest=Request&{userId?:string};
+class SettlementError extends Error {constructor(readonly reason:string){super(reason)}}
 const ENGINE_VERSION=1,TTL_MS=30*60*1000;
 const point=z.object({r:z.number().int().min(0).max(9),c:z.number().int().min(0).max(9)}).strict();
 const finishInput=z.object({actions:z.array(z.object({from:point,to:point}).strict()).max(100)}).strict();
@@ -91,6 +92,46 @@ export function createReplayRunRouter(db:PrismaClient){
   const updated=await db.replayRun.updateMany({where:{id,userId:req.userId,status:'OPEN',engineVersion:2,expiresAt:{gt:completedAt},user:{banned:false}},data:{status:'FINISHED',completedAt,score:result.score,stars:result.stars,result:result.status.toUpperCase()}});
   if(!updated.count)return res.status(409).json({error:'Run is no longer open'});
   return res.json({id,status:'FINISHED',result:result.status.toUpperCase(),score:result.score,stars:result.stars,movesRemaining:result.movesRemaining,simulatedCoinsSpent:result.coinsSpent,undoUsed:result.undoUsed,rewardsEnabled:false});
+ }));
+
+ // This endpoint is deliberately lab-only. It cannot spend User.coins or grant progress.
+ router.post('/:id/settle-economy-lab',extendedEnabled,limit(12),wrap(async(req,res)=>{
+  if(process.env.ECONOMY_LAB_ENABLED!=='true')return res.status(404).json({error:'Not found'});
+  const id=runId.parse(req.params.id),{actions}=extendedInput.parse(req.body),userId=req.userId!;
+  const user=await db.user.findUnique({where:{id:userId},select:{banned:true}});if(!user||user.banned)return res.status(401).json({error:'Unauthorized'});
+  const run=await db.replayRun.findFirst({where:{id,userId}});if(!run)return res.status(404).json({error:'Run not found'});
+  if(run.status!=='OPEN'||run.expiresAt<=new Date())return res.status(409).json({error:'Run is no longer open'});
+  if(run.engineVersion!==2)return res.status(409).json({error:'Unsupported replay engine version'});
+  let level;try{level=levelSchema.parse(JSON.parse(run.config) as unknown)}catch{return res.status(500).json({error:'Stored run is invalid'})}
+  if(level.number!==run.level||level.timeLimit!==null)return res.status(500).json({error:'Stored run is invalid'});
+  let result;try{result=replayActions(level,actions)}catch(e){if(e instanceof InvalidReplayError)return res.status(422).json({error:'Invalid replay',code:e.code,actionIndex:e.actionIndex});throw e}
+  if(result.status!=='won'&&result.status!=='lost')return res.status(422).json({error:'Run is not finished',status:result.status});
+  const items=['hammer','lava','laser','nova'] as const;
+  const used=items.map(item=>({item,count:actions.filter(a=>a.type==='booster'&&a.booster===item).length})).filter(x=>x.count>0);
+  const shuffleCount=actions.filter(a=>a.type==='shuffle').length,shuffleCost=shuffleCount*50;
+  try{
+   const settlement=await db.$transaction(async tx=>{
+    const completedAt=new Date();
+    const claim=await tx.replayRun.updateMany({where:{id,userId,status:'OPEN',engineVersion:2,expiresAt:{gt:completedAt},user:{banned:false}},data:{status:'FINISHED',completedAt,score:result.score,stars:result.stars,result:result.status.toUpperCase()}});
+    if(!claim.count)throw new SettlementError('Run is no longer open');
+    const wallet=await tx.labWallet.findUnique({where:{userId}});if(!wallet)throw new SettlementError('Lab wallet not initialized');
+    const debit=await tx.labWallet.updateMany({where:{userId,balance:{gte:shuffleCost},user:{banned:false}},data:{balance:{decrement:shuffleCost}}});
+    if(!debit.count)throw new SettlementError('Insufficient lab balance');
+    const after=await tx.labWallet.findUniqueOrThrow({where:{userId},select:{balance:true}});
+    const consumed:{item:string;count:number;remaining:number}[]=[];
+    // Stable order avoids cross-run inventory lock-order inversions.
+    for(const {item,count} of used){
+     const change=await tx.labInventory.updateMany({where:{userId,item,quantity:{gte:count}},data:{quantity:{decrement:count}}});
+     if(!change.count)throw new SettlementError('Insufficient lab inventory');
+     const inv=await tx.labInventory.findUniqueOrThrow({where:{userId_item:{userId,item}}});
+     consumed.push({item,count,remaining:inv.quantity});
+     await tx.labTransaction.create({data:{userId,idempotencyKey:`replay:${id}:${item}`,item:`consume:${item}`,delta:0,balanceAfter:after.balance,quantityAfter:inv.quantity}});
+    }
+    await tx.labTransaction.create({data:{userId,idempotencyKey:`replay:${id}:settlement`,item:'replay:settlement',delta:-shuffleCost,balanceAfter:after.balance,quantityAfter:shuffleCount}});
+    return {balance:after.balance,consumed};
+   });
+   return res.json({id,status:'FINISHED',result:result.status.toUpperCase(),score:result.score,stars:result.stars,shuffleCost,shuffleCount,...settlement,undoRefunded:false,rewardsEnabled:false,liveBalanceChanged:false,mode:'lab'});
+  }catch(e){if(e instanceof SettlementError)return res.status(409).json({error:e.reason});throw e}
  }));
  return router;
 }
