@@ -20,6 +20,17 @@ jobs:
       - run: npx prisma generate --schema=apps/api/prisma/schema.prisma
       - run: npm run build
       - run: npm test
+      - name: Prepare isolated SQLite API test database
+        run: DATABASE_URL="$API_TEST_DATABASE_URL" npx prisma migrate deploy --schema=apps/api/prisma/schema.prisma
+        env:
+          API_TEST_DATABASE_URL: file:${{ github.workspace }}/diamond_api_test.db
+      - name: Test API against SQLite
+        run: npm run test:api
+        env:
+          API_TEST_DATABASE_URL: file:${{ github.workspace }}/diamond_api_test.db
+      - name: Dependency audit (report only)
+        run: npm audit --audit-level=high
+        continue-on-error: true
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
   postgres-integration:
@@ -31,16 +42,16 @@ jobs:
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: ci-only-password
-          POSTGRES_DB: diamond_ci
+          POSTGRES_DB: diamond_api_test
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U postgres -d diamond_ci"
+          --health-cmd "pg_isready -U postgres -d diamond_api_test"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
     env:
-      DATABASE_URL: postgresql://postgres:ci-only-password@localhost:5432/diamond_ci?schema=public
+      DATABASE_URL: postgresql://postgres:ci-only-password@localhost:5432/diamond_api_test?schema=public
       NODE_ENV: production
       JWT_SECRET: ci-only-not-a-real-secret-12345678901234567890
       ADMIN_PASSWORD: ci-only-password-not-real
@@ -58,3 +69,7 @@ jobs:
       - name: Verify seeded data and production demo restriction
         run: |
           node --input-type=module -e 'import { PrismaClient } from "@prisma/client"; const p=new PrismaClient(); const [admins,demos,levels]=await Promise.all([p.user.count({where:{role:"ADMIN"}}),p.user.count({where:{email:"demo@diamond.local"}}),p.levelOverride.count()]); await p.$disconnect(); if(admins!==1||demos!==0||levels!==50) process.exit(1);'
+      - name: Test API and concurrent reward claims against PostgreSQL
+        run: npm run test:api
+        env:
+          API_TEST_DATABASE_URL: postgresql://postgres:ci-only-password@localhost:5432/diamond_api_test?schema=public

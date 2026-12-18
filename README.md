@@ -18,6 +18,8 @@ Prototip jucabil match-3, cu interfață în română și engleză, React + Type
 - Cont email/parolă, salvare sesiuni și progres de bază în SQLite, clasament global după XP, API admin minimal și niveluri configurabile prin API.
 - Manifest și service worker, Docker Compose, schemă/migrare Prisma, seed pentru 50 niveluri, 1 admin și 1 demo, teste unitare și smoke test.
 
+**Securitate:** recompensa server se acordă o singură dată pe nivel, dar victoriile și scorurile sunt în continuare declarate de client și pot fi falsificate. Clasamentul nu este verificat. Detalii și limite: [securitatea sesiunilor](docs/SECURITATE_SESIUNI.md).
+
 ## Pornire locală (Node 20+, npm)
 
 ```bash
