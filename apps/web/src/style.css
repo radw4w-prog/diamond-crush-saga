@@ -506,3 +506,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, canvas:focus-visible
 .board-shell-shaped .board-stage{border-radius:0;box-shadow:none;position:relative}
 .board-shape-border{position:absolute;inset:0;width:100%;height:100%;z-index:5;pointer-events:none;overflow:visible}
 .board-shape-border polygon{fill:none;stroke:#f2ca9c;stroke-width:.13;stroke-linejoin:round;paint-order:stroke}
+/* A single short celebration overlays the board without intercepting gestures. */
+.board-shell{position:relative}
+.pet-rescue-celebration{position:absolute;z-index:12;top:2%;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;pointer-events:none;white-space:nowrap;color:#fff5d6;text-shadow:0 2px 5px #190722,0 0 12px #e9a9ff;animation:pet-rescue-pop .35s ease-out both}
+.pet-rescue-glow{position:relative;width:clamp(110px,32vw,180px);height:clamp(110px,32vw,180px);border-radius:50%;background:radial-gradient(circle,#f7d5ffb8 0%,#a560c782 42%,transparent 72%);filter:drop-shadow(0 3px 9px #0009)}
+.pet-rescue-glow canvas,.pet-rescue-glow img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.pet-rescue-celebration b{padding:5px 12px;border:1px solid #efc995;border-radius:999px;background:#32203be8;font-size:clamp(10px,2.5vw,13px)}
+@keyframes pet-rescue-pop{from{opacity:0;transform:translateX(-50%) scale(.7)}to{opacity:1;transform:translateX(-50%) scale(1)}}
+@media(prefers-reduced-motion:reduce){.pet-rescue-celebration{animation:none}}
