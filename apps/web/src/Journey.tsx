@@ -90,7 +90,7 @@ export function Journey({screen,onEnter,onPlay,onResumeGame,facebookEnabled,onFa
  }
  const segments=Array.from({length:range.high-range.low+1},(_,i)=>range.high-i);
  return <div className={`journey journey-${screen}`}>
-  <div className="journey-languages" role="group" aria-label={t('Limba','Language')}><button type="button" aria-pressed={ro} onClick={()=>setLanguage('ro')}>RO</button><button type="button" aria-pressed={!ro} onClick={()=>setLanguage('en')}>EN</button></div>
+  <div className="journey-languages" role="group" aria-label={t('Limba','Language')}><button type="button" aria-pressed={!ro} onClick={()=>setLanguage('en')}>EN</button><button type="button" aria-pressed={ro} onClick={()=>setLanguage('ro')}>RO</button></div>
   {screen==='welcome'?<main className="welcome-main">
    {logoError&&<><div className="welcome-mark" aria-hidden="true">✦</div><div className="welcome-eyebrow">CRYSTAL ISLES</div></>}
    <h1 className={logoError?'':'welcome-logo-heading'}>{logoError?<>DIAMOND<br/><span>CRUSH SAGA</span></>:<><span className="visually-hidden">DIAMOND CRUSH SAGA</span><img className="royal-welcome-logo" src="/royal-logo.png" alt="" onError={()=>setLogoError(true)}/></>}</h1><p className="welcome-copy">{t('Aventura ta strălucitoare începe aici','Your sparkling adventure starts here')}</p>
