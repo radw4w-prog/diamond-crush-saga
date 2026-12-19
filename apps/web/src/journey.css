@@ -76,3 +76,21 @@
 /* World 1: three connected garden vistas, ten levels each. */
 .journey-map .crystal-garden-segment{width:min(100%,540px);height:clamp(650px,175vw,920px);aspect-ratio:auto;background:linear-gradient(180deg,#170c2d22,#160e2c33),url('/worlds/crystal-garden.jpg') center/100% 100% no-repeat}
 .journey-map .crystal-garden-segment .journey-node-wrap{width:clamp(42px,10vw,52px);height:clamp(42px,10vw,52px)}
+/* Two-world map and the free crystal companion. */
+.world-selector{position:absolute;z-index:5;top:108px;left:16px;display:flex;gap:6px}
+.world-selector button{border:1px solid #edc7ad;border-radius:999px;color:#fff5dc;background:#322445de;padding:7px 11px;font-weight:800;font-size:11px;box-shadow:0 3px 10px #0008}
+.world-selector button[aria-pressed=true]{background:linear-gradient(#d9ac86,#8e567e);color:#fff}
+.world-selector button:disabled{opacity:.63}
+.world-route{position:relative;min-height:100%;width:100%}
+.journey-map .sapphire-cove-segment{background-image:linear-gradient(180deg,#071c4330,#071d3b22),url('/worlds/sapphire-cove.jpg')}
+.crystal-mascot{display:inline-block;position:relative;width:100%;height:100%;line-height:0}
+.crystal-mascot img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 3px #230d3966)}
+.mascot-accessory{position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 1px 1px #0009)}
+.journey-map .avatar-toggle{overflow:visible;padding:1px;background:#32203ddd}
+.map-mascot{position:absolute;z-index:4;width:64px;height:64px;pointer-events:none;transform:translate(-50%,-55%);filter:drop-shadow(0 0 8px #ffd793)}
+.wardrobe{max-height:min(80dvh,680px);overflow:auto}.wardrobe-balance{text-align:right;color:#ffe2a0;font-weight:900}
+.wardrobe-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:12px}
+.wardrobe-grid button{border:1px solid #d5ac83;background:linear-gradient(#5c4675,#2b203d);border-radius:14px;color:#fff4dd;padding:7px;display:flex;align-items:center;flex-direction:column;gap:4px;min-height:110px}
+.wardrobe-grid button[aria-pressed=true]{border:2px solid #ffe495;box-shadow:0 0 15px #ffdf8177}.wardrobe-grid .crystal-mascot{width:67px;height:67px}.wardrobe-grid small{color:#f8d795}
+@media(max-height:520px) and (orientation:landscape){.world-selector{top:65px;left:12px}.world-selector button{padding:5px 9px}.wardrobe-grid{grid-template-columns:repeat(4,1fr)}.wardrobe-grid .crystal-mascot{width:45px;height:45px}}
+@media(prefers-reduced-motion:reduce){.map-mascot{animation:none!important}}

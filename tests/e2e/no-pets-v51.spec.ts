@@ -8,7 +8,7 @@ test('retired pets stay out of the hub, map avatars and old level responses',asy
  await page.route('**/pagead2.googlesyndication.com/**',r=>r.abort());
  await page.goto('/',{waitUntil:'domcontentloaded'});await page.getByRole('button',{name:'Play as guest'}).click();
  await expect(page.getByRole('button',{name:'Pets',exact:true})).toHaveCount(0);
- await page.getByRole('button',{name:'Level map'}).click();await page.getByRole('button',{name:'Choose avatar'}).click();
+ await page.getByRole('button',{name:'Level map'}).click();await page.getByRole('button',{name:'Character wardrobe'}).click();
  await expect(page.getByRole('dialog').getByText('🐱')).toHaveCount(0);await page.getByRole('button',{name:'Close',exact:true}).click();
  await page.getByRole('button',{name:'Level 4',exact:true}).click();await expect(page.locator('.intro-card')).toBeVisible();
  await expect(page.locator('.intro-card')).not.toContainText(/pets? to rescue/i);await page.getByRole('button',{name:'Let’s play!'}).click();

@@ -1,6 +1,7 @@
 import {signOutSafely} from './account-logout';
 import {useEffect,useState} from 'react';
 import {Journey} from './Journey';
+import {currentPlayableLevel} from '@diamond/shared';
 import {requestImmersive} from './immersive';
 import {Lock} from 'lucide-react';
 import {useMissions} from './mission-progress';
@@ -24,7 +25,7 @@ export function AdventureHub({navigate,canResume,onPlay,onPlayCurrent,onSurvival
    <h1 className="kingdom-welcome">{t('Bine ai revenit,','Welcome back,')} <strong>{store.username}</strong></h1><h2 className="sr-only">{t('Aventura ta','Your adventure')}</h2>
    {message&&!panel&&<p className="kingdom-notice" role="alert">{message}</p>}
    <div className="kingdom-portal-glow" aria-hidden="true"/>
-   <div className="kingdom-center"><div className="kingdom-level">✦ &nbsp; {t('Nivel deblocat','Unlocked level')} {Math.min(30,store.level)}</div><button className="kingdom-play" disabled={starting} onClick={()=>{requestImmersive();store.refreshLives(Date.now());if(useStore.getState().lives<1){setMessage(t('Nu mai ai vieți. Revino după regenerare.','No lives left. Wait for regeneration.'));return}setMessage('');setStarting(true);void onPlayCurrent().finally(()=>setStarting(false))}} aria-label={t('Continuă aventura','Continue adventure')}><span>✦</span> {t('JOACĂ','PLAY')} <span>✦</span></button></div>
+   <div className="kingdom-center"><div className="kingdom-level">✦ &nbsp; {t('Nivel deblocat','Unlocked level')} {currentPlayableLevel(store.level,store.stars)}</div><button className="kingdom-play" disabled={starting} onClick={()=>{requestImmersive();store.refreshLives(Date.now());if(useStore.getState().lives<1){setMessage(t('Nu mai ai vieți. Revino după regenerare.','No lives left. Wait for regeneration.'));return}setMessage('');setStarting(true);void onPlayCurrent().finally(()=>setStarting(false))}} aria-label={t('Continuă aventura','Continue adventure')}><span>✦</span> {t('JOACĂ','PLAY')} <span>✦</span></button></div>
    <button className="kingdom-node kingdom-map" onClick={()=>setPanel('map')} aria-label={t('Harta nivelurilor','Level map')}><span className="kingdom-node-icon"><img src="/menu-art/map.png" alt=""/></span><span className="kingdom-plaque">{t('HARTĂ','MAP')}</span></button>
    <button className="kingdom-node kingdom-achievements" onClick={()=>setPanel('achievements')} aria-label={t('Realizări','Achievements')}><span className="kingdom-node-icon gold"><img src="/menu-art/trophy.png" alt=""/></span><span className="kingdom-plaque">{t('REALIZĂRI','ACHIEVEMENTS')}</span></button>
    <button className="kingdom-node kingdom-shop" onClick={()=>setPanel('shop')} aria-label={t('Magazin','Shop')}><span className="kingdom-node-icon"><img src="/menu-art/shop.png" alt=""/></span><span className="kingdom-plaque">{t('MAGAZIN','SHOP')}</span></button>

@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {levelFor,makeBoard,validMoves} from '../../packages/shared/src';
 for(const viewport of [{width:320,height:568},{width:844,height:390}])test(`Crystal Garden is bounded and sequential ${viewport.width}x${viewport.height}`,async({page})=>{
  await page.setViewportSize(viewport);await page.route('**/pagead2.googlesyndication.com/**',r=>r.abort());await page.goto('/',{waitUntil:'domcontentloaded'});await page.getByRole('button',{name:'Play as guest'}).click();await page.getByRole('button',{name:'Level map'}).click();
  await expect(page.getByRole('heading',{name:'Crystal Garden'})).toBeVisible();await expect(page.locator('[data-level]')).toHaveCount(30);await expect(page.getByRole('button',{name:'Level 1',exact:true})).toBeEnabled();await expect(page.getByRole('button',{name:'Level 2 locked'})).toBeDisabled();await expect(page.getByRole('button',{name:/^Level 31/})).toHaveCount(0);
@@ -10,7 +11,7 @@ test('old progress is not erased, and the last available level stays playable',a
  await page.getByRole('button',{name:'Level 30',exact:true}).click();await expect(page.locator('.intro-card')).toContainText(/Crystal Garden/i);await expect(page.locator('.intro-card')).not.toContainText(/pet to rescue/i);
 });
 test('winning level one unlocks level two',async({page})=>{
- const {levelFor,makeBoard,validMoves}=await import('../../packages/shared/src');const level={...levelFor(1),target:1};
+ const level={...levelFor(1),target:1};
  await page.addInitScript(()=>Object.defineProperty(crypto,'getRandomValues',{configurable:true,value:(a:Uint32Array)=>{a[0]=2;return a}}));
  await page.route('**/api/levels/1',r=>r.fulfill({json:level}));await page.route('**/pagead2.googlesyndication.com/**',r=>r.abort());
  await page.goto('/',{waitUntil:'domcontentloaded'});await page.getByRole('button',{name:'Play as guest'}).click();await page.getByRole('button',{name:'Continue adventure'}).click();await page.getByRole('button',{name:'Let’s play!'}).click();
