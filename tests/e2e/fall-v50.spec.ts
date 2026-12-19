@@ -14,7 +14,7 @@ test('a match completes and the board accepts another move with staggered fallin
  const rect=await canvas.boundingBox();if(!rect)throw Error('board not visible');
  const [a,b]=validMoves(makeBoard({...level,seed:2}))[0];
  for(const p of [a,b])await page.mouse.click(rect.x+(p.c+.5)*rect.width/level.size,rect.y+(p.r+.5)*rect.height/level.size);
- await expect(page.getByTestId('moves')).toHaveText('24',{timeout:20000});
+ await expect(page.getByTestId('moves')).toHaveText(String(level.moves-1),{timeout:20000});
  await page.getByRole('button',{name:/Amethyst Lightning/}).click();
  await page.mouse.click(rect.x+1.5*rect.width/level.size,rect.y+1.5*rect.height/level.size);
  await expect(page.getByTestId('coins')).toHaveText('175',{timeout:15000});

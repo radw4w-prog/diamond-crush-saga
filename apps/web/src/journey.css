@@ -72,3 +72,7 @@
 .welcome-main h1.welcome-logo-heading{display:block;width:min(74vw,330px);max-height:38dvh;margin:0;line-height:0;letter-spacing:normal}
 .royal-welcome-logo{display:block;width:100%;max-height:38dvh;object-fit:contain;filter:drop-shadow(0 8px 15px #12081b99)}
 @media(max-height:520px) and (orientation:landscape){.welcome-main h1.welcome-logo-heading{width:min(34vw,210px);max-height:27dvh}.royal-welcome-logo{max-height:27dvh}}
+
+/* World 1: three connected garden vistas, ten levels each. */
+.journey-map .crystal-garden-segment{width:min(100%,540px);height:clamp(650px,175vw,920px);aspect-ratio:auto;background:linear-gradient(180deg,#170c2d22,#160e2c33),url('/worlds/crystal-garden.jpg') center/100% 100% no-repeat}
+.journey-map .crystal-garden-segment .journey-node-wrap{width:clamp(42px,10vw,52px);height:clamp(42px,10vw,52px)}

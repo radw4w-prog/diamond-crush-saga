@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {activateBooster,goalsFor,levelFor,levelForV34,makeBoard,petTarget,shuffleBoard,validMoves,type Board} from './index';
+import {activateBooster,goalsFor,levelForV35 as levelFor,levelForV34,makeBoard,petTarget,shuffleBoard,validMoves,type Board} from './index';
 import {replayActions,type ReplayAction} from './replay-actions';
 function pets(b:Board){return b.flatMap((row,r)=>row.map((g,c)=>({r,c,g}))).filter(x=>x.g.pet)}
 describe('v6 rescue queue',()=>{

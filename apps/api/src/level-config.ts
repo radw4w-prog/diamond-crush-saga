@@ -1,4 +1,4 @@
-import {levelFor,levelForV32,levelForV33,levelForV34,type Level} from '@diamond/shared';
+import {levelFor,levelForV32,levelForV33,levelForV34,levelForV35,levelForV51,withoutPets,type Level} from '@diamond/shared';
 
 type Override={config:string;forceHard:boolean};
 const FIELDS=['number','seed','size','moves','target','hard','timeLimit','reward','obstacles'] as const;
@@ -16,18 +16,20 @@ function sameObject(value:Record<string,unknown>,expected:Record<string,unknown>
  * An admin override identical to a historical default is indistinguishable from seed.
  */
 export function effectiveLevel(n:number,override:Override|null):unknown{
+ // World 1 uses a single curated configuration, while stored overrides remain untouched.
+ if(n>=1&&n<=30)return levelFor(n);
  if(!override)return levelFor(n);
  const parsed:unknown=JSON.parse(override.config);
  if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))return parsed;
  const value=parsed as Record<string,unknown>;
- if(n>=1&&!override.forceHard&&(n<=12||(n<=50&&(levelFor(n).rulesVersion===5||levelFor(n).rulesVersion===6)))){
+ if(n>=1&&!override.forceHard&&(n<=30||(n<=50&&(levelForV35(n).rulesVersion===5||levelForV35(n).rulesVersion===6)))){
   const legacy=legacySeedLevel(n);
   const current=levelFor(n);
   // v27-v28 defaults: same stats as today, but no pet and no timed 7/11.
   const previous=levelForV32(n);
   const v2={...previous,rulesVersion:2 as const,timeLimit:null};
   const oldValues=Object.fromEntries(FIELDS.map(k=>[k,legacy[k]]));
-  if(sameObject(value,oldValues)||sameObject(value,previous)||sameObject(value,levelForV33(n))||sameObject(value,levelForV34(n))||(n<=12&&sameObject(value,v2)))return current;
+  if(sameObject(value,oldValues)||sameObject(value,previous)||sameObject(value,levelForV33(n))||sameObject(value,levelForV34(n))||sameObject(value,levelForV35(n))||sameObject(value,levelForV51(n))||(n<=12&&sameObject(value,v2)))return current;
  }
- return {...value,hard:override.forceHard||value.hard};
+ return withoutPets({...value,hard:override.forceHard||value.hard} as Level);
 }

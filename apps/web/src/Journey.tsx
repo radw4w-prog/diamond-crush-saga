@@ -6,15 +6,16 @@ import {apiUrl} from './api';
 import {useStore} from './store';
 import './journey.css';
 
-const MAX_LEVEL=1_000_000,SEGMENT_SIZE=20;
+const MAX_LEVEL=30,SEGMENT_SIZE=10;
 // Positions correspond to the stone medallions painted into the map artwork,
 // listed from the bottom of one segment to the top.
-const platforms:[[number,number],...[number,number][]]=[[53,88.5],[62,84],[73,80.5],[80,75.5],[79,69.5],[64,63],[24,50.5],[18,44],[23,38.5],[39,37],[53,39],[67,43.5],[80,40.5],[83,35],[76,31],[57,27.5],[35,28],[28,23],[35,19],[46,16]];
-const avatars=['🦊','🐼','🐱','🦉','🐻','🐲'] as const;
+const platforms:[[number,number],...[number,number][]]=[[50,93],[69,84],[76,75],[59,66],[35,57],[24,48],[37,39],[61,30],[73,21],[50,12]];
+const avatars=['💎','✦','👑','🔮','⭐','🌙'] as const;
 type Avatar=typeof avatars[number];
 const AVATAR_KEY='diamond-crush-avatar-v1';
 function readAvatar():Avatar{
- try{const value=localStorage.getItem(AVATAR_KEY);return avatars.find(x=>x===value)||avatars[0]}catch{return avatars[0]}
+ try{localStorage.removeItem('diamond-royal-pet-v1')}catch{/* storage unavailable */}
+ try{const value=localStorage.getItem(AVATAR_KEY),chosen=avatars.find(x=>x===value);if(value&&!chosen)localStorage.removeItem(AVATAR_KEY);return chosen||avatars[0]}catch{return avatars[0]}
 }
 function saveAvatar(value:Avatar){try{localStorage.setItem(AVATAR_KEY,value)}catch{/* visual preference only */}}
 
@@ -23,34 +24,12 @@ export function Journey({screen,onEnter,onPlay,onResumeGame,facebookEnabled,onFa
  const [avatar,setAvatar]=useState<Avatar>(readAvatar),[chooseAvatar,setChooseAvatar]=useState(false),[logoError,setLogoError]=useState(false);
  const [auth,setAuth]=useState<'login'|'register'|null>(null),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[username,setUsername]=useState(''),[error,setError]=useState(''),[pending,setPending]=useState(false);
  const [loadingLevel,setLoadingLevel]=useState<number|null>(null),[searchOpen,setSearchOpen]=useState(false),[searchValue,setSearchValue]=useState('');
- const [focusLevel,setFocusLevel]=useState(store.level);
- const levelSegment=Math.floor((Math.max(1,store.level)-1)/SEGMENT_SIZE);
- const [range,setRange]=useState(()=>({low:Math.max(0,levelSegment-1),high:Math.min(Math.floor((MAX_LEVEL-1)/SEGMENT_SIZE),levelSegment+1)}));
- const scrolling=useRef<HTMLDivElement>(null),currentNode=useRef<HTMLDivElement>(null),initialized=useRef(false);
- const pendingAnchor=useRef<{segment:number;top:number}|null>(null),changing=useRef(false);
- useLayoutEffect(()=>{
-  const el=scrolling.current;if(screen!=='map'||!el)return;
-  const pending=pendingAnchor.current;
-  if(pending){const anchor=el.querySelector<HTMLElement>(`[data-segment="${pending.segment}"]`);if(anchor)el.scrollTop+=anchor.getBoundingClientRect().top-pending.top;pendingAnchor.current=null;changing.current=false}
-  else if(!initialized.current&&currentNode.current){el.scrollTop+=currentNode.current.getBoundingClientRect().top-el.getBoundingClientRect().top-el.clientHeight*.67;initialized.current=true}
- },[screen,range]);
- useEffect(()=>{if(screen==='map'){initialized.current=false;setFocusLevel(store.level);setRange({low:Math.max(0,levelSegment-1),high:Math.min(Math.floor((MAX_LEVEL-1)/SEGMENT_SIZE),levelSegment+1)})}},[screen,levelSegment]);
- function scrollMap(){
-  const el=scrolling.current;if(!el||changing.current)return;
-  const maxSegment=Math.min(Math.floor((MAX_LEVEL-1)/SEGMENT_SIZE),Math.floor((store.level+SEGMENT_SIZE-1)/SEGMENT_SIZE));
-  const nearTop=el.scrollTop<180,nearBottom=el.scrollHeight-el.scrollTop-el.clientHeight<180;
-  if(nearTop&&range.high<maxSegment){
-   const node=el.querySelector<HTMLElement>(`[data-segment="${range.high}"]`);if(!node)return;
-   pendingAnchor.current={segment:range.high,top:node.getBoundingClientRect().top};changing.current=true;
-   setRange({low:range.high-range.low>=4?range.low+1:range.low,high:range.high+1});
-  }else if(nearBottom&&range.low>0){
-   const node=el.querySelector<HTMLElement>(`[data-segment="${range.low}"]`);if(!node)return;
-   pendingAnchor.current={segment:range.low,top:node.getBoundingClientRect().top};changing.current=true;
-   setRange({low:range.low-1,high:range.high-range.low>=4?range.high-1:range.high});
-  }
- }
- function centerPlayer(){initialized.current=false;setFocusLevel(store.level);setRange({low:Math.max(0,levelSegment-1),high:Math.min(Math.floor((MAX_LEVEL-1)/SEGMENT_SIZE),levelSegment+1)});}
- function jumpToLevel(event:FormEvent){event.preventDefault();const n=Number(searchValue);if(!Number.isInteger(n)||n<1||n>MAX_LEVEL)return;const segment=Math.floor((n-1)/SEGMENT_SIZE);initialized.current=false;setFocusLevel(n);setRange({low:Math.max(0,segment-1),high:Math.min(Math.floor((MAX_LEVEL-1)/SEGMENT_SIZE),segment+1)});setSearchOpen(false)}
+ const [focusLevel,setFocusLevel]=useState(Math.min(30,store.level));
+ const scrolling=useRef<HTMLDivElement>(null);
+ useLayoutEffect(()=>{if(screen!=='map')return;const el=scrolling.current,node=el?.querySelector<HTMLElement>(`[data-level="${focusLevel}"]`);if(el&&node)el.scrollTop+=node.getBoundingClientRect().top-el.getBoundingClientRect().top-el.clientHeight*.64},[screen,focusLevel]);
+ useEffect(()=>{if(screen==='map')setFocusLevel(Math.min(30,store.level))},[screen,store.level]);
+ function centerPlayer(){setFocusLevel(Math.min(30,store.level));const el=scrolling.current,node=el?.querySelector<HTMLElement>(`[data-level="${Math.min(30,store.level)}"]`);if(el&&node)el.scrollTop+=node.getBoundingClientRect().top-el.getBoundingClientRect().top-el.clientHeight*.64;}
+ function jumpToLevel(event:FormEvent){event.preventDefault();const n=Number(searchValue);if(!Number.isInteger(n)||n<1||n>MAX_LEVEL)return;setFocusLevel(n);setSearchOpen(false);const el=scrolling.current,node=el?.querySelector<HTMLElement>(`[data-level="${n}"]`);if(el&&node)el.scrollTop+=node.getBoundingClientRect().top-el.getBoundingClientRect().top-el.clientHeight*.64;}
  const setLanguage=(value:'ro'|'en')=>store.setLang(value);
  async function signIn(event:FormEvent){
   event.preventDefault();if(pending)return;setError('');setPending(true);
@@ -88,7 +67,8 @@ export function Journey({screen,onEnter,onPlay,onResumeGame,facebookEnabled,onFa
   }
   setError('');onEnter();
  }
- const segments=Array.from({length:range.high-range.low+1},(_,i)=>range.high-i);
+ const segments=[2,1,0];
+ const activeLevel=Math.min(30,store.level);
  return <div className={`journey journey-${screen}`}>
   <div className="journey-languages" role="group" aria-label={t('Limba','Language')}><button type="button" aria-pressed={!ro} onClick={()=>setLanguage('en')}>EN</button><button type="button" aria-pressed={ro} onClick={()=>setLanguage('ro')}>RO</button></div>
   {screen==='welcome'?<main className="welcome-main">
@@ -101,18 +81,18 @@ export function Journey({screen,onEnter,onPlay,onResumeGame,facebookEnabled,onFa
     <button className="welcome-secondary" onClick={()=>{setError('');setAuth('login')}}><UserRound size={19}/>{store.token?t('Schimbă contul','Switch account'):t('Conectare / Cont nou','Sign in / Create account')}</button>
    </div>{error&&!auth&&<p role="alert" className="journey-error">{error}</p>}{error&&!auth&&store.token&&<button className="journey-link" onClick={onEnter}>{t('Continuă offline cu datele locale','Continue offline with local data')}</button>}<p className="welcome-footnote">{t('Invitat: progresul se păstrează pe acest dispozitiv.','Guest: progress is saved on this device.')}</p>
   </main>:<>
-   <header className="journey-header"><div><span>✦ CRYSTAL ISLES</span><h1>{t('Harta aventurii','Adventure map')}</h1><p>{t('Nivel deblocat','Unlocked level')} {store.level} · {store.token?store.username:t('Invitat','Guest')}</p></div><button className="avatar-toggle" aria-label={t('Alege avatarul','Choose avatar')} onClick={()=>setChooseAvatar(true)}>{avatar}</button></header>
-   <div className="journey-scroll" ref={scrolling} onScroll={scrollMap} aria-label={t('Harta nivelurilor','Level map')}>
-    {segments.map(segment=><div className="island-segment" key={segment} data-segment={segment}>
-     {platforms.map(([x,y],i)=>{const n=segment*SEGMENT_SIZE+i+1;if(n>MAX_LEVEL)return null;return <div key={n} ref={n===focusLevel?currentNode:undefined} className="journey-node-wrap" style={{left:`${x}%`,top:`${y}%`}}>
-      {n===store.level&&<span className="player-pin" aria-label={t('Poziția ta','Your position')}>{avatar}</span>}
-      <button className={`journey-node ${n===store.level?'current':''} ${n>store.level?'locked':''} ${store.stars[n]?'complete':''} ${n>=1000?'large-number':''}`} disabled={n>store.level||loadingLevel!==null} aria-label={`${t('Nivelul','Level')} ${n}${n>store.level?t(' blocat',' locked'):''}`} onClick={()=>{if(n<=useStore.getState().level)void playLevel(n)}}>
-       <strong>{n}</strong><small>{n>store.level?<Lock size={10}/>:store.stars[n]?'★'.repeat(store.stars[n]):'✦'}</small>
+   <header className="journey-header"><div><span>✦ {t('LUMEA 1','WORLD 1')} · 1–30</span><h1>{t('Grădina Cristalelor','Crystal Garden')}</h1><p>{t('Nivel deblocat','Unlocked level')} {activeLevel} · {store.token?store.username:t('Invitat','Guest')}</p></div><button className="avatar-toggle" aria-label={t('Alege avatarul','Choose avatar')} onClick={()=>setChooseAvatar(true)}>{avatar}</button></header>
+   <div className="journey-scroll" ref={scrolling} aria-label={t('Harta nivelurilor','Level map')}>
+    {segments.map(segment=><div className="island-segment crystal-garden-segment" key={segment} data-segment={segment}>
+     {platforms.map(([x,y],i)=>{const n=segment*SEGMENT_SIZE+i+1;if(n>MAX_LEVEL)return null;return <div key={n} data-level={n} className="journey-node-wrap" style={{left:`${x}%`,top:`${y}%`}}>
+      {n===activeLevel&&<span className="player-pin" aria-label={t('Poziția ta','Your position')}>{avatar}</span>}
+      <button className={`journey-node ${n===activeLevel?'current':''} ${n>activeLevel?'locked':''} ${store.stars[n]?'complete':''} ${n>=1000?'large-number':''}`} disabled={n>activeLevel||loadingLevel!==null} aria-label={`${t('Nivelul','Level')} ${n}${n>activeLevel?t(' blocat',' locked'):''}`} onClick={()=>{if(n<=useStore.getState().level)void playLevel(n)}}>
+       <strong>{n}</strong><small>{n>activeLevel?<Lock size={10}/>:store.stars[n]?'★'.repeat(store.stars[n]):'✦'}</small>
       </button>
      </div>})}
     </div>)}
    </div>
-   <div className="map-controls"><button onClick={()=>{setSearchValue(String(store.level));setSearchOpen(true)}} aria-label={t('Caută nivel','Find level')}><Search size={19}/></button><button onClick={centerPlayer} aria-label={t('Poziția mea','My position')}>◎</button>{onResumeGame&&<button onClick={onResumeGame} aria-label={t('Înapoi la joc','Back to game')}>✕</button>}</div>
+   <div className="map-controls"><button onClick={()=>{setSearchValue(String(activeLevel));setSearchOpen(true)}} aria-label={t('Caută nivel','Find level')}><Search size={19}/></button><button onClick={centerPlayer} aria-label={t('Poziția mea','My position')}>◎</button>{onResumeGame&&<button onClick={onResumeGame} aria-label={t('Înapoi la joc','Back to game')}>✕</button>}</div>
    {error&&<div className="journey-map-message" role="alert">{error}</div>}{loadingLevel!==null&&<div className="journey-map-message" role="status">{t('Se pregătește nivelul','Preparing level')} {loadingLevel}…</div>}
   </>}
   {searchOpen&&<div className="journey-overlay" onClick={()=>setSearchOpen(false)}><section className="journey-dialog" role="dialog" aria-modal="true" aria-labelledby="search-heading" onClick={e=>e.stopPropagation()}><button className="journey-close" onClick={()=>setSearchOpen(false)} aria-label={t('Închide','Close')}><X/></button><h2 id="search-heading">{t('Caută nivel','Find level')}</h2><p>{t('Alege orice nivel pentru a-l vedea pe hartă. Cele nedeblocate rămân închise.','Choose a level to view it on the map. Locked levels remain unavailable.')}</p><form className="journey-form" onSubmit={jumpToLevel}><input type="number" aria-label={t('Numărul nivelului','Level number')} min="1" max={MAX_LEVEL} step="1" value={searchValue} onChange={e=>setSearchValue(e.target.value)} required/><button className="welcome-play">{t('Arată pe hartă','Show on map')}</button></form></section></div>}

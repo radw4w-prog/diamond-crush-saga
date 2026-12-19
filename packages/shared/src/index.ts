@@ -1,12 +1,21 @@
 export type Gem = { id:number; kind:number; special?:'laser'|'laserV'|'bomb'|'burst'|'nova'; ice?:number; cage?:boolean; pet?:boolean; void?:boolean; pendingPets?:number };
 export type Board = Gem[][];
 export type Pos = {r:number;c:number};
-export type Level = {number:number;seed:number;size:number;moves:number;target:number;hard:boolean;timeLimit:number|null;reward:number;obstacles:number;rulesVersion?:2|3|4|5|6};
+export type Level = {number:number;seed:number;size:number;moves:number;target:number;hard:boolean;timeLimit:number|null;reward:number;obstacles:number;rulesVersion?:2|3|4|5|6|7};
 export function levelForV32(n:number):Level { n=Math.max(1,Math.floor(n)); const hard=n%10===0; const phase=(n-1)%10; const base=25+Math.min(5,Math.floor(n/20))-Math.floor(phase/3); return {number:n,seed:(n*2654435761)>>>0,size:n<10?7:hard&&n>=30?9:8,moves:hard?Math.max(12,Math.floor((base+1)*.7)):base,target:900+n*220+(hard?1200:0),hard,timeLimit:n===7||n===11||hard&&n%20===0?120:null,reward:hard?100:50,obstacles:n<=12?0:n<4?0:Math.min(hard?14:8,Math.floor(n/3)),...(n===4||n===7?{rulesVersion:3 as const}:n>=9&&n%3===0?{rulesVersion:4 as const}:n<=12?{rulesVersion:2 as const}:{})}; }
 /** More moves for pet levels; the frozen level object keeps old replays unchanged. */
 export function levelForV33(n:number):Level {const level=levelForV32(n);return level.rulesVersion===3||level.rulesVersion===4?{...level,moves:level.moves+8}:level;}
 export function levelForV34(n:number):Level {const level=levelForV33(n);return level.rulesVersion===3||level.rulesVersion===4?{...level,rulesVersion:5}:level;}
-export function levelFor(n:number):Level {const level=levelForV34(n);return level.rulesVersion===5&&level.number>=12?{...level,rulesVersion:6}:level;}
+/** Historical v35 configuration is retained only for frozen replays and regression tests. */
+export function levelForV35(n:number):Level {const level=levelForV34(n);return level.rulesVersion===5&&level.number>=12?{...level,rulesVersion:6}:level;}
+/** Retire animal objectives for active games, without rewriting saved replay snapshots. */
+export function withoutPets(level:Level):Level {return level.rulesVersion===3||level.rulesVersion===4||level.rulesVersion===5||level.rulesVersion===6?{...level,rulesVersion:2}:level;}
+export function levelForV51(n:number):Level {return withoutPets(levelForV35(n));}
+/** Crystal Garden is versioned separately so historical frozen replays retain their original goals. */
+export function levelFor(n:number):Level {
+ n=Math.max(1,Math.floor(n));if(n>30)return levelForV51(n);
+ return {number:n,seed:(n*2654435761)>>>0,size:n<=12?7:8,moves:32-Math.floor((n-1)/5),target:750+(n-1)*75,hard:false,timeLimit:null,reward:50,obstacles:n<=8?0:Math.min(5,1+Math.floor((n-9)/5)),rulesVersion:7};
+}
 export function petTarget(level:Level):number{return level.rulesVersion===6?2+((Math.max(4,Math.floor(level.number/3))-4)%3):1;}
 
 export function rng(seed:number):()=>number { let x=seed>>>0||1; return ()=>{x^=x<<13;x^=x>>>17;x^=x<<5;return (x>>>0)/4294967296;}; }
@@ -40,7 +49,7 @@ const BEGINNER_GOALS:Readonly<Record<number,readonly Goal[]>>={
  11:[{type:'collect',kind:5,target:11},{type:'combo',target:2}],
  12:[{type:'collect',kind:1,target:11},{type:'collect',kind:3,target:10}]
 };
-export function goalsFor(l:Level):Goal[]{const goals:Goal[]=[{type:'score',target:l.target}];if((l.rulesVersion===2||l.rulesVersion===3||l.rulesVersion===4||l.rulesVersion===5||l.rulesVersion===6)&&BEGINNER_GOALS[l.number])return goals.concat(BEGINNER_GOALS[l.number].map(goal=>({...goal})),l.rulesVersion===3||l.rulesVersion===4||l.rulesVersion===5||l.rulesVersion===6?[{type:'pet',target:petTarget(l)}]:[]);if(l.hard||l.number>=3&&l.number%3===0)goals.push({type:'collect',kind:l.number%6,target:Math.min(24,8+Math.floor(l.number/4))});if(l.obstacles>0&&(l.hard||l.number>=4&&l.number%3===1))goals.push({type:'ice',target:Math.min(l.obstacles,l.size*l.size)});if(!l.hard&&l.number>=5&&l.number%3===2)goals.push({type:'combo',target:l.number<10?1:2});if(l.rulesVersion===4||l.rulesVersion===5||l.rulesVersion===6)goals.push({type:'pet',target:petTarget(l)});return goals;}
+export function goalsFor(l:Level):Goal[]{const goals:Goal[]=[{type:'score',target:l.target}];if(l.rulesVersion===7){if(l.number>=5)goals.push({type:'collect',kind:l.number%6,target:6+Math.floor((l.number-5)/5)});if(l.number>=16&&l.obstacles>0)goals.push({type:'ice',target:Math.min(l.obstacles,l.number>=25?2:1)});return goals;}if((l.rulesVersion===2||l.rulesVersion===3||l.rulesVersion===4||l.rulesVersion===5||l.rulesVersion===6)&&BEGINNER_GOALS[l.number])return goals.concat(BEGINNER_GOALS[l.number].map(goal=>({...goal})),l.rulesVersion===3||l.rulesVersion===4||l.rulesVersion===5||l.rulesVersion===6?[{type:'pet',target:petTarget(l)}]:[]);if(l.hard||l.number>=3&&l.number%3===0)goals.push({type:'collect',kind:l.number%6,target:Math.min(24,8+Math.floor(l.number/4))});if(l.obstacles>0&&(l.hard||l.number>=4&&l.number%3===1))goals.push({type:'ice',target:Math.min(l.obstacles,l.size*l.size)});if(!l.hard&&l.number>=5&&l.number%3===2)goals.push({type:'combo',target:l.number<10?1:2});if(l.rulesVersion===4||l.rulesVersion===5||l.rulesVersion===6)goals.push({type:'pet',target:petTarget(l)});return goals;}
 /** Shuffle the existing gems without losing obstacles or special pieces. */
 export function shuffleBoard(board:Board,seed:number,allowPet=false):Board|null{const random=rng(seed),n=board.length,positions:Pos[]=[],items:Gem[]=[];for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(!board[r][c].ice&&!board[r][c].cage&&!board[r][c].pet&&!board[r][c].void){positions.push({r,c});items.push({...board[r][c]})}for(let attempt=0;attempt<500;attempt++){for(let i=items.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[items[i],items[j]]=[items[j],items[i]]}const candidate=board.map(row=>row.map(g=>({...g})));positions.forEach((p,i)=>{candidate[p.r][p.c]={...items[i]}});if(!matches(candidate).size&&validMoves(candidate,allowPet).length)return candidate}return null;}
 export type EffectEvent={hits:Pos[];activated:{pos:Pos;special:NonNullable<Gem['special']>}[];created:{id:number;special:NonNullable<Gem['special']>}[]};

@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {levelFor,makeBoard,validMoves,swap,activateBooster,goalsFor,shuffleBoard,levelForV33,type Board} from './index';
+import {levelForV35 as levelFor,makeBoard,validMoves,swap,activateBooster,goalsFor,shuffleBoard,levelForV33,type Board} from './index';
 import {replaySwaps} from './replay';
 import {replayActions,type ReplayAction} from './replay-actions';
 function board():Board{return Array.from({length:7},(_,r)=>Array.from({length:7},(_,c)=>({id:r*7+c,kind:(r*2+c)%6})))}

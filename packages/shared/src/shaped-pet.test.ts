@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {levelFor,levelForV33,makeBoard,matches,validMoves,swap,resolveBoard,shuffleBoard,type Board} from './index';
+import {levelForV35 as levelFor,levelForV33,makeBoard,matches,validMoves,swap,resolveBoard,shuffleBoard,type Board} from './index';
 import {replaySwaps} from './replay';
 import {replayActions} from './replay-actions';
 describe('v5 movable pets and board shape',()=>{
