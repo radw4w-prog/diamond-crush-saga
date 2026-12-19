@@ -19,6 +19,7 @@ model User {
   maxLevel Int @default(1)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  facebookIdentity FacebookIdentity?
   progress LevelProgress[]
   sessions GameSession[]
   replayRuns ReplayRun[]
@@ -114,4 +115,20 @@ model LabTransaction {
   createdAt DateTime @default(now())
   @@unique([userId, idempotencyKey])
   @@index([userId, createdAt])
+}
+
+// Isolated identities: email is never used to link an existing account automatically.
+model FacebookIdentity {
+  id String @id
+  userId String @unique
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+model FacebookLoginAttempt {
+  id String @id
+  verifierHash String
+  status String @default("pending")
+  ticketHash String? @unique
+  userId String?
+  expiresAt DateTime
+  @@index([expiresAt])
 }
