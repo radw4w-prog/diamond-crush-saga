@@ -1,3 +1,4 @@
+import {signOutSafely} from './account-logout';
 import {useEffect,useState} from 'react';
 import {Journey} from './Journey';
 import {requestImmersive} from './immersive';
@@ -31,6 +32,7 @@ export function AdventureHub({navigate,canResume,onPlay,onPlayCurrent,onSurvival
    <button className="kingdom-node kingdom-missions" onClick={()=>setPanel('missions')} aria-label={t('Misiuni','Missions')}><span className="kingdom-node-icon"><img src="/menu-art/missions.png" alt=""/></span><span className="kingdom-plaque">{t('MISIUNI','MISSIONS')}</span></button>
    <button className="kingdom-node kingdom-pets" onClick={()=>setPanel('pets')} aria-label={t('Peturi','Pets')}><span className="kingdom-node-icon"><img src="/menu-art/pet.png" alt=""/></span><span className="kingdom-plaque">{t('PETURI','PETS')}</span></button>
    <button className="kingdom-return" onClick={()=>canResume?navigate('resume'):setPanel('map')}><ArrowLeft size={15}/>{canResume?t('Înapoi la joc','Back to game'):t('Alege un nivel','Choose a level')}</button>
+   {store.token&&<button className="kingdom-logout" onClick={()=>{if(signOutSafely())navigate('welcome')}}>{t('Deconectare','Sign out')}</button>}
    <button className="kingdom-account" onClick={()=>navigate('welcome')}>{t('Cont și conectare','Account and sign in')}</button>
   </section>
   {panel&&<div className="hub-window-backdrop" onClick={()=>setPanel(null)}><section className={`hub-window ${panel==='map'?'hub-window-map':''}`} role="dialog" aria-modal="true" aria-label={t('Secțiune meniu','Menu section')} onClick={e=>e.stopPropagation()}><div className="hub-window-body">

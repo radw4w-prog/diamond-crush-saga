@@ -1,3 +1,4 @@
+import {signOutSafely} from './account-logout';
 import {requestImmersive} from './immersive';
 import {useEffect,useLayoutEffect,useRef,useState,type FormEvent} from 'react';
 import {ChevronRight,Lock,Search,UserRound,X} from 'lucide-react';
@@ -83,8 +84,7 @@ export function Journey({screen,onEnter,onPlay,onResumeGame,facebookEnabled,onFa
  function guest(){
   requestImmersive();
   if(store.token){
-   if(!window.confirm(t('Pentru a continua ca invitat trebuie să te deconectezi. Progresul local curent va fi resetat; progresul contului salvat pe server rămâne. Continui?','To continue as a guest you must sign out. Current local progress will reset; account progress saved on the server remains. Continue?')))return;
-   store.logout();
+   if(!signOutSafely())return;
   }
   setError('');onEnter();
  }
@@ -97,6 +97,7 @@ export function Journey({screen,onEnter,onPlay,onResumeGame,facebookEnabled,onFa
    <div className="welcome-actions">
     {store.token&&<button className="welcome-play" disabled={pending} onClick={()=>{requestImmersive();void continueAccount()}}>{pending?t('Se încarcă…','Loading…'):`${t('Continuă ca','Continue as')} ${store.username}`} <ChevronRight size={19}/></button>}
     <button className={store.token?'welcome-secondary':'welcome-play'} onClick={guest}>{t('Joacă drept invitat','Play as guest')} <ChevronRight size={19}/></button>
+    {store.token&&<button className="welcome-secondary" type="button" onClick={()=>{if(signOutSafely())setError('')}}>{t('Deconectare','Sign out')}</button>}
     <button className="welcome-secondary" onClick={()=>{setError('');setAuth('login')}}><UserRound size={19}/>{store.token?t('Schimbă contul','Switch account'):t('Conectare / Cont nou','Sign in / Create account')}</button>
    </div>{error&&!auth&&<p role="alert" className="journey-error">{error}</p>}{error&&!auth&&store.token&&<button className="journey-link" onClick={onEnter}>{t('Continuă offline cu datele locale','Continue offline with local data')}</button>}<p className="welcome-footnote">{t('Invitat: progresul se păstrează pe acest dispozitiv.','Guest: progress is saved on this device.')}</p>
   </main>:<>
