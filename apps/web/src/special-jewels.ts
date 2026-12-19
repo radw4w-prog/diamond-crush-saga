@@ -1,10 +1,12 @@
 import type {Gem} from '@diamond/shared';
 import {gemSprites} from './gemCache';
+import {specialArtTier} from './special-art-map';
 
 type Special=NonNullable<Gem['special']>;
 const types:readonly Special[]=['laser','laserV','bomb','burst','nova'];
 /** Cached still textures; the timeline animates effects, not the idle jewels. */
 export const specialSprites:Partial<Record<Special,HTMLCanvasElement>>[]=[];
+export let specialArtSource:'fallback'|'reference'='fallback';
 
 function makeSpecial(base:HTMLCanvasElement,type:Special):HTMLCanvasElement|null{
  const result=document.createElement('canvas');result.width=320;result.height=320;
@@ -51,11 +53,28 @@ function makeSpecial(base:HTMLCanvasElement,type:Special):HTMLCanvasElement|null
  }
  ctx.restore();return result;
 }
-export function prepareSpecialJewels():void{
+/** Build procedural fallback first, then replace it with the supplied reference artwork. */
+export async function prepareSpecialJewels():Promise<boolean>{
  for(let kind=0;kind<6;kind++){
   const base=gemSprites[kind]?.[0];if(!base)continue;
   const variants:Partial<Record<Special,HTMLCanvasElement>>={};
   for(const type of types){const texture=makeSpecial(base,type);if(texture)variants[type]=texture}
   specialSprites[kind]=variants;
  }
+ const image=await new Promise<HTMLImageElement|null>(resolve=>{
+  const img=new Image();let settled=false;const finish=(ok:boolean)=>{if(settled)return;settled=true;clearTimeout(timer);resolve(ok?img:null)};
+  const timer=window.setTimeout(()=>finish(false),4000);img.onload=()=>finish(true);img.onerror=()=>finish(false);img.src='/special-gems/royal-atlas.png';
+ });
+ if(!image||image.naturalWidth!==480||image.naturalHeight!==960){specialArtSource='fallback';return false;}
+ for(let kind=0;kind<6;kind++)for(const type of types){
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=320;const ctx=canvas.getContext('2d');if(!ctx)continue;
+  const tier=specialArtTier(type);ctx.drawImage(image,tier*160,kind*160,160,160,0,0,320,320);
+  // Direction stays legible when two orientations use the same SUPER image.
+  if(type==='laser'||type==='laserV'||type==='burst'){
+   ctx.save();ctx.translate(160,160);if(type==='laserV')ctx.rotate(Math.PI/2);ctx.strokeStyle='#291143';ctx.lineWidth=11;ctx.lineCap='round';ctx.lineJoin='round';ctx.shadowColor='#ffecad';ctx.shadowBlur=10;
+   const arrows=()=>{for(const side of [-1,1]){ctx.beginPath();ctx.moveTo(side*112,-13);ctx.lineTo(side*133,0);ctx.lineTo(side*112,13);ctx.stroke();ctx.save();ctx.strokeStyle='#ffe5a0';ctx.lineWidth=5;ctx.stroke();ctx.restore()}};arrows();if(type==='burst'){ctx.rotate(Math.PI/2);arrows()}ctx.restore();
+  }
+  (specialSprites[kind]??={})[type]=canvas;
+ }
+ specialArtSource='reference';return true;
 }

@@ -1,8 +1,9 @@
 import {useEffect,useRef} from 'react';
 import type {EffectEvent,Board,Pos} from '@diamond/shared';
 
-export type EffectState={id:number;phase:'impact'|'birth';event:EffectEvent;board:Board};
+export type EffectState={id:number;phase:'impact'|'birth';event:EffectEvent;board:Board;sourceBoard?:Board};
 const palettes:Record<string,string>={laser:'#75e7ff',laserV:'#75e7ff',bomb:'#ffb35c',burst:'#ff88d7',nova:'#fff1a3'};
+const gemTones=['#d69bff','#7ddcff','#ff86a1','#ffdc75','#82f0a2','#ffb96b'];
 const UNIT=84;
 
 export function GameEffects({effect,size}:{effect:EffectState|null;size:number}){
@@ -65,7 +66,7 @@ export function GameEffects({effect,size}:{effect:EffectState|null;size:number})
         }
 
         for(const hit of effect.event.activated){
-          const {x,y}=pos(hit.pos),color=palettes[hit.special]||'#ffffff';
+          const {x,y}=pos(hit.pos),kind=effect.sourceBoard?.[hit.pos.r]?.[hit.pos.c]?.kind,color=kind!==undefined&&kind>=0?gemTones[kind]||'#ffffff':palettes[hit.special]||'#ffffff';
           const fade=Math.sin(Math.PI*t);
           ctx.strokeStyle=color;ctx.fillStyle=color;ctx.shadowColor=color;
           ctx.shadowBlur=mobile?9:20;ctx.globalAlpha=fade;
@@ -85,6 +86,10 @@ export function GameEffects({effect,size}:{effect:EffectState|null;size:number})
             ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.stroke();
             ctx.globalAlpha=fade*.45;ctx.beginPath();ctx.arc(x,y,radius*.72,0,Math.PI*2);ctx.stroke();
           }
+          // A brief gold rim and a rotating starburst make activation distinct from ordinary matches.
+          ctx.save();ctx.globalAlpha=fade*.8;ctx.strokeStyle='#ffe0a0';ctx.shadowColor=color;ctx.lineWidth=2;
+          const burstRadius=18+45*t;ctx.beginPath();ctx.arc(x,y,burstRadius,0,Math.PI*2);ctx.stroke();
+          for(let k=0;k<(mobile?4:8);k++){const angle=k*Math.PI*2/(mobile?4:8)+t*.35;ctx.beginPath();ctx.moveTo(x+Math.cos(angle)*burstRadius*.55,y+Math.sin(angle)*burstRadius*.55);ctx.lineTo(x+Math.cos(angle)*burstRadius*1.2,y+Math.sin(angle)*burstRadius*1.2);ctx.stroke()}ctx.restore();
           ctx.globalAlpha=fade;
           for(let k=0;k<(mobile?5:10);k++)shard(x,y,color,t,k);
           ctx.globalAlpha=1;ctx.shadowBlur=0;
@@ -94,13 +99,15 @@ export function GameEffects({effect,size}:{effect:EffectState|null;size:number})
         effect.board.forEach((row,r)=>row.forEach((gem,c)=>locations.set(gem.id,{r,c})));
         for(const item of effect.event.created){
           const at=locations.get(item.id);if(!at)continue;
-          const {x,y}=pos(at),color=palettes[item.special]||'#ffffff';
+          const {x,y}=pos(at),kind=effect.board[at.r]?.[at.c]?.kind,color=kind!==undefined&&kind>=0?gemTones[kind]||'#ffffff':palettes[item.special]||'#ffffff';
           const radius=18+52*t;
           ctx.globalAlpha=1-t;ctx.strokeStyle=color;ctx.shadowColor=color;
           ctx.shadowBlur=mobile?9:20;ctx.lineWidth=4;
           ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.stroke();
           ctx.globalAlpha=(1-t)*.8;
           ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,radius*.72,0,Math.PI*2);ctx.stroke();
+          // Gold orbit and a short white flare emphasize the reference's jeweled settings.
+          ctx.save();ctx.translate(x,y);ctx.rotate(t*.65);ctx.strokeStyle='#ffe3a6';ctx.globalAlpha=(1-t)*.75;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,0,radius*1.15,radius*.45,-.45,0,Math.PI*2);ctx.stroke();ctx.strokeStyle='#fff8e7';ctx.beginPath();ctx.moveTo(-radius*.42,0);ctx.lineTo(radius*.42,0);ctx.moveTo(0,-radius*.42);ctx.lineTo(0,radius*.42);ctx.stroke();ctx.restore();
           // Give each special a recognizable creation silhouette, without a perpetual idle animation.
           ctx.lineWidth=3;ctx.globalAlpha=(1-t)*.9;ctx.beginPath();
           if(item.special==='laser'||item.special==='laserV'){
@@ -133,5 +140,5 @@ export function GameEffects({effect,size}:{effect:EffectState|null;size:number})
     return()=>cancelAnimationFrame(frame);
   },[effect,size]);
 
-  return <canvas className="effects-canvas" ref={ref} aria-hidden="true" data-phase={effect?.phase||'idle'} data-specials={effect?.event.activated.map(x=>x.special).join(',')||''}/>;
+  return <canvas className="effects-canvas" ref={ref} aria-hidden="true" data-phase={effect?.phase||'idle'} data-created={effect?.event.created.map(x=>x.special).join(',')||''} data-specials={effect?.event.activated.map(x=>x.special).join(',')||''}/>;
 }

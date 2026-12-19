@@ -49,10 +49,11 @@ export async function prepareJewels(progress:(value:number)=>void):Promise<void>
   const finish=(ok:boolean)=>{
    if(done)return;done=true;clearTimeout(timeout);
    if(ok){const canvas=document.createElement('canvas');canvas.width=320;canvas.height=320;const ctx=canvas.getContext('2d');if(ctx){ctx.drawImage(image,0,0,320,320);gemSprites[index]=[canvas]}}
-   completed++;progress(completed/paths.length);resolve();
+   completed++;progress(.85*completed/paths.length);resolve();
   };
   const timeout=setTimeout(()=>finish(false),5000);
   image.onload=()=>finish(true);image.onerror=()=>finish(false);image.src=`/vip-gems/${name}.png`;
  })));
- prepareSpecialJewels();
+ await prepareSpecialJewels();
+ progress(1);
 }
