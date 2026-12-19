@@ -1,0 +1,7 @@
+import {useEffect,useState} from 'react';
+/** Test UI only. No ad network is contacted; never use this as proof of a real ad view. */
+export function RewardedDemo({kind,onComplete,onCancel}:{kind:'coins'|'life';onComplete:()=>void;onCancel:()=>void}){
+ const [remaining,setRemaining]=useState(3);
+ useEffect(()=>{const timer=window.setInterval(()=>setRemaining(n=>Math.max(0,n-1)),1000);return()=>window.clearInterval(timer)},[]);
+ return <div className="demo-ad-backdrop" role="presentation"><section className="demo-ad" role="dialog" aria-modal="true" aria-label="Simulare reclamă cu recompensă"><div className="demo-ad-badge">MOD TEST · FĂRĂ RECLAMĂ REALĂ</div><div className="demo-ad-spark" aria-hidden="true">✦</div><h2>Simulare reclamă</h2><p>Acesta este doar un test. Nu se afișează o reclamă reală și nu se generează venituri. Recompensa este locală, doar pentru test, și poate fi înlocuită la sincronizarea contului.</p><div className="demo-ad-reward">{kind==='coins'?'✪ Bonus: încă o dată recompensa nivelului':'♥ Recompensă: o viață'}</div><div className="demo-ad-progress"><i style={{width:`${(3-remaining)/3*100}%`}}/></div><button className="demo-ad-complete" disabled={remaining>0} onClick={onComplete}>{remaining>0?`Simulare în curs · ${remaining}s`:'Încasează recompensa de test'}</button><button className="demo-ad-cancel" onClick={onCancel}>Renunță fără recompensă</button></section></div>;
+}
