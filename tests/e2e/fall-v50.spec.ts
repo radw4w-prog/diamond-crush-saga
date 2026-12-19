@@ -1,0 +1,21 @@
+import {test,expect} from '@playwright/test';
+import {levelFor,makeBoard,validMoves} from '../../packages/shared/src';
+test('a match completes and the board accepts another move with staggered falling',async({page})=>{
+ const level={...levelFor(1),target:999999};
+ await page.addInitScript(()=>Object.defineProperty(crypto,'getRandomValues',{configurable:true,value:(a:Uint32Array)=>{a[0]=2;return a}}));
+ await page.route('**/api/levels/1',r=>r.fulfill({json:level}));
+ await page.route('**/pagead2.googlesyndication.com/**',r=>r.abort());
+ await page.goto('/',{waitUntil:'domcontentloaded'});
+ await page.getByRole('button',{name:'Play as guest'}).click();
+ await page.getByRole('button',{name:'Continue adventure'}).click();
+ await page.getByRole('button',{name:'Let’s play!'}).click();
+ await expect(page.locator('.intro-card')).toHaveCount(0);
+ const canvas=page.locator('canvas.board');await expect(canvas).toHaveAttribute('data-attempt-seed','2');
+ const rect=await canvas.boundingBox();if(!rect)throw Error('board not visible');
+ const [a,b]=validMoves(makeBoard({...level,seed:2}))[0];
+ for(const p of [a,b])await page.mouse.click(rect.x+(p.c+.5)*rect.width/level.size,rect.y+(p.r+.5)*rect.height/level.size);
+ await expect(page.getByTestId('moves')).toHaveText('24',{timeout:20000});
+ await page.getByRole('button',{name:/Amethyst Lightning/}).click();
+ await page.mouse.click(rect.x+1.5*rect.width/level.size,rect.y+1.5*rect.height/level.size);
+ await expect(page.getByTestId('coins')).toHaveText('175',{timeout:15000});
+});
