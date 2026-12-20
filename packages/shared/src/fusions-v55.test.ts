@@ -1,0 +1,30 @@
+import {describe,it,expect} from 'vitest';
+import {planFusion,resolveBoard,levelFor,levelForV54,goalsFor,replaySwaps,replayActions,swap,validMoves,makeBoard,type Board,type Gem} from './index';
+function fixture():Board{return Array.from({length:7},(_,r)=>Array.from({length:7},(_,c)=>({id:r*7+c,kind:(r*2+c)%6})));}
+const a={r:3,c:2},b={r:3,c:3};
+const cases:[NonNullable<Gem['special']>,NonNullable<Gem['special']>,string][]=[['laser','laserV','astral-cross'],['laser','bomb','triple-ray'],['bomb','burst','crystal-supernova'],['laser','nova','ray-storm'],['bomb','nova','royal-chain'],['nova','nova','supreme-eclipse']];
+describe('v55 special fusions',()=>{
+ for(const [x,y,name] of cases)it(`plans and deterministically resolves ${name}`,()=>{const board=fixture();board[a.r][a.c].special=x;board[b.r][b.c].special=y;const copy=structuredClone(board),plan=planFusion(board,a,b)!;expect(plan.name).toBe(name);const one=resolveBoard(board,211,b,[a,b],undefined,undefined,11),two=resolveBoard(board,211,b,[a,b],undefined,undefined,11);expect(one).toEqual(two);expect(board).toEqual(copy);expect(one.effects[0].fusion?.name).toBe(name);expect(new Set(one.effects[0].activated.map(v=>`${v.pos.r},${v.pos.c}`)).size).toBe(one.effects[0].activated.length);expect(one.effects.length).toBeLessThanOrEqual(50)});
+ it('provides correct geometries and bounded obstacle hits',()=>{const board=fixture();board[3][2].special='laser';board[3][3].special='laserV';let p=planFusion(board,a,b)!;expect(p.positions).toHaveLength(13);expect(p.positions.every(q=>q.r===3||q.c===3)).toBe(true);board[3][3].special='bomb';p=planFusion(board,a,b)!;expect(p.positions.length).toBe(34);expect(p.bolts).toHaveLength(1);board[3][2].special='bomb';p=planFusion(board,a,b)!;expect(p.positions.length).toBe(28);expect(p.bolts).toHaveLength(3);board[3][2].special='nova';board[3][3].special='nova';board[0][0].ice=2;const out=resolveBoard(board,1,b,[a,b],undefined,undefined,11);expect(out.effects[0].hits).toHaveLength(49);expect(out.frames[0][0][0].ice).toBe(1)});
+ it('converts the non-Astral colour in either swap order',()=>{const board=fixture();board[3][2].special='laser';board[3][3].special='nova';board[3][2].kind=4;const p=planFusion(board,a,b)!;expect(p.color).toBe(4);expect(p.converted.length).toBeGreaterThan(0);expect(p.converted.every(q=>board[q.r][q.c].kind===4)).toBe(true);expect(planFusion(board,b,a)!.color).toBe(4)});
+ it('unlocks a cage when Astral clears that colour',()=>{const board=fixture();board[3][3].special='nova';board[3][3].kind=2;board[1][0].kind=2;board[1][0].cage=true;const out=resolveBoard(board,17,undefined,[b,b],undefined,undefined,11);expect(out.frames[0].flat().find(g=>g.id===board[1][0].id)).toBeUndefined()});
+ it('prioritises objectives when selecting bolts',()=>{const board=fixture();board[3][2].special='bomb';board[3][3].special='bomb';board[0][0].ice=1;const p=planFusion(board,a,b,[1],true)!;expect(p.bolts).toContainEqual({r:0,c:0});expect(p.bolts).toHaveLength(3)});
+ it('uses modern gravity and preserves old frozen rule versions and goals',()=>{for(const n of [1,25,31,60]){const current=levelFor(n),old=levelForV54(n);expect(current.rulesVersion).toBe(n<=30?11:12);expect(old.rulesVersion).toBe(n<=30?9:10);expect(goalsFor(current)).toEqual(goalsFor(old));const [from,to]=validMoves(makeBoard(old))[0];expect(replaySwaps(old,[{from,to}])).toEqual(replaySwaps(old,[{from,to}]))}});
+ it('creates Super, Mega and Astral for straight and L-shaped matches',()=>{
+  for(const [cells,expected] of [
+   [[[3,1],[3,2],[3,3],[3,4]],'laser'],
+   [[[3,1],[3,2],[3,3],[3,4],[3,5]],'bomb'],
+   [[[3,0],[3,1],[3,2],[3,3],[3,4],[3,5]],'nova'],
+   [[[2,2],[3,2],[4,2],[4,3],[4,4]],'bomb'],
+   [[[2,2],[3,2],[4,2],[4,3],[4,4],[4,5]],'nova']
+  ] as [number[][],string][]){const board=fixture();board.forEach((row,r)=>row.forEach((g,c)=>g.kind=1+(r*2+c)%5));for(const [r,c] of cells)board[r][c].kind=0;const out=resolveBoard(board,321,{r:3,c:2},undefined,undefined,undefined,11);expect(out.effects[0].created.some(x=>x.special===expected)).toBe(true)}
+ });
+ it('Mega emits two directed hits beyond its 3×3 area',()=>{const board=fixture();board[3][3].special='bomb';board[0][0].ice=1;board[0][6].ice=1;const out=resolveBoard(board,19,undefined,[b,b],undefined,undefined,11,{goals:[{type:'ice',target:2}],collected:[0,0,0,0,0,0],iceBroken:0});expect(out.effects[0].hits).toContainEqual({r:0,c:0});expect(out.effects[0].hits).toContainEqual({r:0,c:6})});
+ it('replays a real chain ending in Supreme Eclipse identically in both engines',()=>{
+  const level={...levelFor(1),seed:3,target:999999},actions=[{"from":{"r":2,"c":5},"to":{"r":2,"c":6}},{"from":{"r":4,"c":4},"to":{"r":4,"c":5}},{"from":{"r":1,"c":3},"to":{"r":1,"c":4}},{"from":{"r":6,"c":4},"to":{"r":6,"c":5}},{"from":{"r":2,"c":4},"to":{"r":2,"c":5}},{"from":{"r":3,"c":2},"to":{"r":4,"c":2}},{"from":{"r":4,"c":0},"to":{"r":4,"c":1}},{"from":{"r":3,"c":3},"to":{"r":4,"c":3}},{"from":{"r":0,"c":4},"to":{"r":0,"c":5}},{"from":{"r":1,"c":2},"to":{"r":1,"c":3}},{"from":{"r":3,"c":5},"to":{"r":3,"c":6}},{"from":{"r":6,"c":2},"to":{"r":6,"c":3}}];
+  const before=replaySwaps(level,actions.slice(0,-1)),last=actions[actions.length-1],next=swap(before.board,last.from,last.to);
+  const result=resolveBoard(next,level.seed+before.score+before.movesRemaining*997,last.to,[last.from,last.to],undefined,undefined,level.rulesVersion,{goals:goalsFor(level),collected:before.collected,iceBroken:before.iceBroken});expect(result.effects[0].fusion?.name).toBe('supreme-eclipse');
+  const replay=replaySwaps(level,actions),extended=replayActions(level,actions.map(a=>({type:'swap' as const,...a})));expect(extended.board).toEqual(replay.board);expect(extended.score).toBe(replay.score);expect(extended.collected).toEqual(replay.collected);
+ });
+ it('does not treat a power activating one position as a fusion',()=>{const board=fixture();board[3][3].special='laser';expect(planFusion(board,b,b)).toBeNull();expect(resolveBoard(board,1,undefined,[b,b],undefined,undefined,11).effects[0].fusion).toBeUndefined()});
+});

@@ -27,7 +27,7 @@ export function replaySwaps(level:Level,actions:readonly ReplayMove[]):ReplayRes
   if(board[a.r][a.c].ice||board[a.r][a.c].cage||board[b.r][b.c].ice||board[b.r][b.c].cage||board[a.r][a.c].void||board[b.r][b.c].void||((level.rulesVersion!==5&&level.rulesVersion!==6)&&(board[a.r][a.c].pet||board[b.r][b.c].pet))||(board[a.r][a.c].pet&&board[b.r][b.c].pet))throw new InvalidReplayError('locked-gem',i);
   const specialCombo=Boolean(board[a.r][a.c].special&&board[b.r][b.c].special),swapped=swap(board,a,b,(level.rulesVersion===5||level.rulesVersion===6));
   if(!validMoves(board,(level.rulesVersion===5||level.rulesVersion===6)).some(([x,y])=>(x.r===a.r&&x.c===a.c&&y.r===b.r&&y.c===b.c)||(x.r===b.r&&x.c===b.c&&y.r===a.r&&y.c===a.c)))throw new InvalidReplayError('no-match',i);
-  const resolved=resolveBoard(swapped,level.seed+score+movesRemaining*997,b,specialCombo?[a,b]:undefined,undefined,undefined,level.rulesVersion);
+  const resolved=resolveBoard(swapped,level.seed+score+movesRemaining*997,b,specialCombo?[a,b]:undefined,undefined,undefined,level.rulesVersion,{goals:goalsFor(level),collected,iceBroken});
   board=resolved.board;
   if(!validMoves(board,(level.rulesVersion===5||level.rulesVersion===6)).length){const shuffled=shuffleBoard(board,level.seed+score+movesRemaining+123,(level.rulesVersion===5||level.rulesVersion===6));if(shuffled)board=shuffled;else status='stuck'}
   score+=resolved.score;movesRemaining--;iceBroken+=resolved.iceBroken;petsRescued+=resolved.petsRescued;comboCount+=resolved.combos>=2?1:0;

@@ -1,7 +1,9 @@
+import {planFusion} from './fusions';
+import type {FusionPlan} from './fusions';
 export type Gem = { id:number; kind:number; special?:'laser'|'laserV'|'bomb'|'burst'|'nova'; ice?:number; cage?:boolean; pet?:boolean; void?:boolean; pendingPets?:number };
 export type Board = Gem[][];
 export type Pos = {r:number;c:number};
-export type Level = {number:number;seed:number;size:number;moves:number;target:number;hard:boolean;timeLimit:number|null;reward:number;obstacles:number;rulesVersion?:2|3|4|5|6|7|8|9|10};
+export type Level = {number:number;seed:number;size:number;moves:number;target:number;hard:boolean;timeLimit:number|null;reward:number;obstacles:number;rulesVersion?:2|3|4|5|6|7|8|9|10|11|12};
 export function levelForV32(n:number):Level { n=Math.max(1,Math.floor(n)); const hard=n%10===0; const phase=(n-1)%10; const base=25+Math.min(5,Math.floor(n/20))-Math.floor(phase/3); return {number:n,seed:(n*2654435761)>>>0,size:n<10?7:hard&&n>=30?9:8,moves:hard?Math.max(12,Math.floor((base+1)*.7)):base,target:900+n*220+(hard?1200:0),hard,timeLimit:n===7||n===11||hard&&n%20===0?120:null,reward:hard?100:50,obstacles:n<=12?0:n<4?0:Math.min(hard?14:8,Math.floor(n/3)),...(n===4||n===7?{rulesVersion:3 as const}:n>=9&&n%3===0?{rulesVersion:4 as const}:n<=12?{rulesVersion:2 as const}:{})}; }
 /** More moves for pet levels; the frozen level object keeps old replays unchanged. */
 export function levelForV33(n:number):Level {const level=levelForV32(n);return level.rulesVersion===3||level.rulesVersion===4?{...level,moves:level.moves+8}:level;}
@@ -18,7 +20,8 @@ export function levelForV53(n:number):Level {
  return {number:n,seed:(n*2654435761)>>>0,size:n<=12?7:8,moves:32-Math.floor((n-1)/5),target:750+(n-1)*75,hard:false,timeLimit:null,reward:50,obstacles:n<=8?0:Math.min(5,1+Math.floor((n-9)/5)),rulesVersion:7};
 }
 /** Versioned gravity: old frozen configurations keep their original settling rules. */
-export function levelFor(n:number):Level {const l=levelForV53(n);return l.rulesVersion===7?{...l,rulesVersion:9}:l.rulesVersion===8?{...l,rulesVersion:10}:l;}
+export function levelForV54(n:number):Level {const l=levelForV53(n);return l.rulesVersion===7?{...l,rulesVersion:9}:l.rulesVersion===8?{...l,rulesVersion:10}:l;}
+export function levelFor(n:number):Level {const l=levelForV54(n);return l.rulesVersion===9?{...l,rulesVersion:11}:l.rulesVersion===10?{...l,rulesVersion:12}:l;}
 export function petTarget(level:Level):number{return level.rulesVersion===6?2+((Math.max(4,Math.floor(level.number/3))-4)%3):1;}
 
 export function rng(seed:number):()=>number { let x=seed>>>0||1; return ()=>{x^=x<<13;x^=x>>>17;x^=x<<5;return (x>>>0)/4294967296;}; }
@@ -52,38 +55,40 @@ const BEGINNER_GOALS:Readonly<Record<number,readonly Goal[]>>={
  11:[{type:'collect',kind:5,target:11},{type:'combo',target:2}],
  12:[{type:'collect',kind:1,target:11},{type:'collect',kind:3,target:10}]
 };
-export function goalsFor(l:Level):Goal[]{const goals:Goal[]=[{type:'score',target:l.target}];if(l.rulesVersion===8||l.rulesVersion===10){goals.push({type:'collect',kind:l.number%6,target:10+Math.floor((l.number-31)/8)});goals.push({type:'ice',target:2+Math.floor((l.number-31)/15)});return goals;}if(l.rulesVersion===7||l.rulesVersion===9){if(l.number>=5)goals.push({type:'collect',kind:l.number%6,target:6+Math.floor((l.number-5)/5)});if(l.number>=16&&l.obstacles>0)goals.push({type:'ice',target:Math.min(l.obstacles,l.number>=25?2:1)});return goals;}if((l.rulesVersion===2||l.rulesVersion===3||l.rulesVersion===4||l.rulesVersion===5||l.rulesVersion===6)&&BEGINNER_GOALS[l.number])return goals.concat(BEGINNER_GOALS[l.number].map(goal=>({...goal})),l.rulesVersion===3||l.rulesVersion===4||l.rulesVersion===5||l.rulesVersion===6?[{type:'pet',target:petTarget(l)}]:[]);if(l.hard||l.number>=3&&l.number%3===0)goals.push({type:'collect',kind:l.number%6,target:Math.min(24,8+Math.floor(l.number/4))});if(l.obstacles>0&&(l.hard||l.number>=4&&l.number%3===1))goals.push({type:'ice',target:Math.min(l.obstacles,l.size*l.size)});if(!l.hard&&l.number>=5&&l.number%3===2)goals.push({type:'combo',target:l.number<10?1:2});if(l.rulesVersion===4||l.rulesVersion===5||l.rulesVersion===6)goals.push({type:'pet',target:petTarget(l)});return goals;}
+export function goalsFor(l:Level):Goal[]{const goals:Goal[]=[{type:'score',target:l.target}];if(l.rulesVersion===8||l.rulesVersion===10||l.rulesVersion===12){goals.push({type:'collect',kind:l.number%6,target:10+Math.floor((l.number-31)/8)});goals.push({type:'ice',target:2+Math.floor((l.number-31)/15)});return goals;}if(l.rulesVersion===7||l.rulesVersion===9||l.rulesVersion===11){if(l.number>=5)goals.push({type:'collect',kind:l.number%6,target:6+Math.floor((l.number-5)/5)});if(l.number>=16&&l.obstacles>0)goals.push({type:'ice',target:Math.min(l.obstacles,l.number>=25?2:1)});return goals;}if((l.rulesVersion===2||l.rulesVersion===3||l.rulesVersion===4||l.rulesVersion===5||l.rulesVersion===6)&&BEGINNER_GOALS[l.number])return goals.concat(BEGINNER_GOALS[l.number].map(goal=>({...goal})),l.rulesVersion===3||l.rulesVersion===4||l.rulesVersion===5||l.rulesVersion===6?[{type:'pet',target:petTarget(l)}]:[]);if(l.hard||l.number>=3&&l.number%3===0)goals.push({type:'collect',kind:l.number%6,target:Math.min(24,8+Math.floor(l.number/4))});if(l.obstacles>0&&(l.hard||l.number>=4&&l.number%3===1))goals.push({type:'ice',target:Math.min(l.obstacles,l.size*l.size)});if(!l.hard&&l.number>=5&&l.number%3===2)goals.push({type:'combo',target:l.number<10?1:2});if(l.rulesVersion===4||l.rulesVersion===5||l.rulesVersion===6)goals.push({type:'pet',target:petTarget(l)});return goals;}
 /** Shuffle the existing gems without losing obstacles or special pieces. */
 export function shuffleBoard(board:Board,seed:number,allowPet=false):Board|null{const random=rng(seed),n=board.length,positions:Pos[]=[],items:Gem[]=[];for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(!board[r][c].ice&&!board[r][c].cage&&!board[r][c].pet&&!board[r][c].void){positions.push({r,c});items.push({...board[r][c]})}for(let attempt=0;attempt<500;attempt++){for(let i=items.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[items[i],items[j]]=[items[j],items[i]]}const candidate=board.map(row=>row.map(g=>({...g})));positions.forEach((p,i)=>{candidate[p.r][p.c]={...items[i]}});if(!matches(candidate).size&&validMoves(candidate,allowPet).length)return candidate}return null;}
-export type EffectEvent={hits:Pos[];activated:{pos:Pos;special:NonNullable<Gem['special']>}[];created:{id:number;special:NonNullable<Gem['special']>}[]};
+export type EffectEvent={hits:Pos[];activated:{pos:Pos;special:NonNullable<Gem['special']>}[];created:{id:number;special:NonNullable<Gem['special']>}[];fusion?:FusionPlan};
 export type ResolveResult={board:Board;score:number;cleared:number;combos:number;frames:Board[];effects:EffectEvent[];clearedByKind:number[];iceBroken:number;petsRescued:number};
 /** Resolve all cascades. Passing swapped special positions triggers their combined effect. */
-export function resolveBoard(input:Board,seed:number,preferred?:Pos,specialCombo?:[Pos,Pos],temporary?:{id:number;original:Gem['special']},initialHits?:{positions:Pos[];unlockCages?:boolean;forceClear?:boolean},rulesVersion?:Level['rulesVersion']):ResolveResult {
+export function resolveBoard(input:Board,seed:number,preferred?:Pos,specialCombo?:[Pos,Pos],temporary?:{id:number;original:Gem['special']},initialHits?:{positions:Pos[];unlockCages?:boolean;forceClear?:boolean},rulesVersion?:Level['rulesVersion'],objectives?:{goals:Goal[];collected:number[];iceBroken:number}):ResolveResult {
  let b=input.map(row=>row.map(g=>({...g}))),score=0,cleared=0,combos=0,iceBroken=0,petsRescued=0;const clearedByKind=[0,0,0,0,0,0];
  const random=rng(seed),n=b.length,frames:Board[]=[],effects:EffectEvent[]=[];let id=Math.max(...b.flat().map(g=>g.id))+1;
  for(let loops=0;loops<50;loops++){
-  const groups=matchGroups(b),marked=new Set(groups.flatMap(g=>g.cells.map(key)));const activated:EffectEvent['activated']=[],created:EffectEvent['created']=[];
+  const modern=rulesVersion===11||rulesVersion===12;const priorityKinds=objectives?.goals.filter(g=>g.type==='collect'&&g.kind!==undefined&&(objectives.collected[g.kind]||0)+clearedByKind[g.kind]<g.target).map(g=>g.kind!)||[];const needIce=objectives?objectives.goals.some(g=>g.type==='ice'&&objectives.iceBroken+iceBroken<g.target):true;const fusion=modern&&loops===0&&specialCombo?planFusion(b,specialCombo[0],specialCombo[1],priorityKinds,needIce):null;const unlock=new Set<string>();
+  const groups=fusion?[]:matchGroups(b),marked=new Set(groups.flatMap(g=>g.cells.map(key)));const activated:EffectEvent['activated']=[],created:EffectEvent['created']=[];
+  if(fusion){for(const p of fusion.converted)b[p.r][p.c].special=fusion.name==='ray-storm'?((p.r+p.c)%2?'laser':'laserV'):'bomb';for(const p of fusion.positions)marked.add(key(p));}
   if(loops===0&&specialCombo){for(const p of specialCombo)marked.add(key(p));}
   if(loops===0&&initialHits)for(const p of initialHits.positions)marked.add(key(p));
   if(!marked.size)break;combos++;
   const creations:{pos:Pos;special:NonNullable<Gem['special']>}[]=[];
   for(const group of groups){let special:Gem['special'];const max=Math.max(group.horizontal,group.vertical);
-   if(max>=6)special='nova';else if(max>=5)special='bomb';else if(group.horizontal>=3&&group.vertical>=3)special='burst';else if(max>=4)special=group.horizontal>=4?'laser':'laserV';
+   if(max>=6||modern&&group.cells.length>=6)special='nova';else if(max>=5||modern&&group.cells.length>=5)special='bomb';else if(group.horizontal>=3&&group.vertical>=3)special='burst';else if(max>=4)special=group.horizontal>=4?'laser':'laserV';
    if(special){const pos=(loops===0&&preferred&&group.cells.some(p=>key(p)===key(preferred))?preferred:group.cells.find(p=>!b[p.r][p.c].special&&!b[p.r][p.c].ice&&!b[p.r][p.c].cage))||group.cells[0];creations.push({pos,special});}
   }
   // Queue allows specials reached by another special to fire as well.
   const queue=[...marked],processed=new Set<string>();
-  while(queue.length){const k=queue.shift()!;if(processed.has(k))continue;processed.add(k);const [r,c]=k.split(',').map(Number),g=b[r][c];if(!g.special)continue;activated.push({pos:{r,c},special:g.special});
+  while(queue.length){const k=queue.shift()!;if(processed.has(k))continue;processed.add(k);const [r,c]=k.split(',').map(Number),g=b[r][c];if(!g.special)continue;if(fusion&&specialCombo?.some(p=>p.r===r&&p.c===c))continue;activated.push({pos:{r,c},special:g.special});
    const add=(rr:number,cc:number)=>{if(rr>=0&&rr<n&&cc>=0&&cc<n){const k2=`${rr},${cc}`;if(!marked.has(k2)){marked.add(k2);queue.push(k2)}}};
-   if(g.special==='laser'||g.special==='burst')for(let j=0;j<n;j++)add(r,j);
-   if(g.special==='laserV'||g.special==='burst')for(let i=0;i<n;i++)add(i,c);
-   if(g.special==='bomb')for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++)add(r+dr,c+dc);
-   if(g.special==='nova')for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(b[i][j].kind===g.kind)add(i,j);
+   if(g.special==='laser'||(!modern&&g.special==='burst'))for(let j=0;j<n;j++)add(r,j);
+   if(g.special==='laserV'||(!modern&&g.special==='burst'))for(let i=0;i<n;i++)add(i,c);
+   if(g.special==='bomb'||modern&&g.special==='burst'){for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++)add(r+dr,c+dc);if(modern){const candidates:Pos[]=[];for(let rr=0;rr<n;rr++)for(let cc=0;cc<n;cc++)if(!b[rr][cc].void&&!b[rr][cc].pet&&!marked.has(`${rr},${cc}`))candidates.push({r:rr,c:cc});const rank=(p:Pos)=>needIce&&(b[p.r][p.c].ice||b[p.r][p.c].cage)?0:priorityKinds.includes(b[p.r][p.c].kind)?1:2;candidates.sort((a,z)=>rank(a)-rank(z)||Math.abs(a.r-r)+Math.abs(a.c-c)-Math.abs(z.r-r)-Math.abs(z.c-c)||a.r-z.r||a.c-z.c);for(const p of candidates.slice(0,2))add(p.r,p.c)}}
+   if(g.special==='nova')for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(b[i][j].kind===g.kind){add(i,j);if(modern)unlock.add(`${i},${j}`);}
   }
-  const removed=new Set<string>();for(const k of marked){const [r,c]=k.split(',').map(Number),g=b[r][c];if(g.pet||g.void)continue;if(loops===0&&initialHits?.unlockCages&&g.cage)delete g.cage;if(loops===0&&initialHits?.forceClear&&g.ice){delete g.ice;iceBroken++}if(g.ice){g.ice--;if(!g.ice){delete g.ice;iceBroken++}continue}if(g.cage){delete g.cage;continue}removed.add(k)}
+  const removed=new Set<string>();for(const k of marked){const [r,c]=k.split(',').map(Number),g=b[r][c];if(g.pet||g.void)continue;if((unlock.has(k)||loops===0&&initialHits?.unlockCages)&&g.cage)delete g.cage;if(loops===0&&initialHits?.forceClear&&g.ice){delete g.ice;iceBroken++}if(g.ice){g.ice--;if(!g.ice){delete g.ice;iceBroken++}continue}if(g.cage){delete g.cage;continue}removed.add(k)}
   for(const {pos,special} of creations){const k=key(pos);if(removed.has(k)&&!b[pos.r][pos.c].special){b[pos.r][pos.c].special=special;created.push({id:b[pos.r][pos.c].id,special});removed.delete(k)}}
   if(loops===0&&temporary){const gem=b.flat().find(g=>g.id===temporary.id);if(gem){if(temporary.original)gem.special=temporary.original;else delete gem.special}}for(const k of removed){const [r,c]=k.split(',').map(Number);clearedByKind[b[r][c].kind]++}score+=removed.size*60*combos;cleared+=removed.size;
-  if(rulesVersion===9||rulesVersion===10){
+  if(rulesVersion===9||rulesVersion===10||rulesVersion===11||rulesVersion===12){
    // Fixed cells remain in place; existing gems fall through the remaining column slots.
    // New gems are only introduced at the uppermost available positions.
    for(let c=0;c<n;c++){const slots:number[]=[],survivors:Gem[]=[];for(let r=n-1;r>=0;r--){const cell=b[r][c];if(cell.void||cell.ice||cell.cage)continue;slots.push(r);if(!removed.has(`${r},${c}`))survivors.push(cell)}while(survivors.length<slots.length)survivors.push({id:id++,kind:Math.floor(random()*6)});slots.forEach((r,i)=>{b[r][c]=survivors[i]})}
@@ -92,7 +97,7 @@ export function resolveBoard(input:Board,seed:number,preferred?:Pos,specialCombo
   }
   // Show the landing before replacing the pet, so it visibly reaches the exit.
   const exits:number[]=[];for(let c=0;c<n;c++)if(b[n-1][c].pet)exits.push(c);
-  frames.push(b.map(row=>row.map(g=>({...g}))));effects.push({hits:[...marked].map(k=>{const [r,c]=k.split(',').map(Number);return {r,c}}),activated,created});
+  frames.push(b.map(row=>row.map(g=>({...g}))));effects.push({hits:[...marked].map(k=>{const [r,c]=k.split(',').map(Number);return {r,c}}),activated,created,...(fusion?{fusion}:{})});
   if(exits.length){for(const c of exits){petsRescued++;b[n-1][c]={id:id++,kind:Math.floor(random()*6)}}frames.push(b.map(row=>row.map(g=>({...g}))));effects.push({hits:[],activated:[],created:[]});
    // v6 queue lives on a permanent void cell, so replay and undo preserve it.
    let pending=b[0][0].void?(b[0][0].pendingPets||0):0;const beforeSpawn=pending;
@@ -104,11 +109,11 @@ export function resolveBoard(input:Board,seed:number,preferred?:Pos,specialCombo
 }
 export type Booster='hammer'|'laser'|'nova'|'lava';
 /** A booster consumes no move. A hammer hits one cell, laser a row, and nova all gems of the selected colour. */
-export function activateBooster(board:Board,target:Pos,type:Booster,seed:number,rulesVersion?:Level['rulesVersion']):ResolveResult {
+export function activateBooster(board:Board,target:Pos,type:Booster,seed:number,rulesVersion?:Level['rulesVersion'],objectives?:{goals:Goal[];collected:number[];iceBroken:number}):ResolveResult {
  const n=board.length;if(target.r<0||target.r>=n||target.c<0||target.c>=n)throw Error('Booster target outside board');
  if(board[target.r][target.c].pet||board[target.r][target.c].void)throw Error('Cannot target a pet or empty cell');const clone=board.map(row=>row.map(g=>({...g})));const gem=clone[target.r][target.c];
  if(type==='laser')gem.special='laser';if(type==='nova')gem.special='nova';if(type==='lava')gem.special='bomb';
- return resolveBoard(clone,seed,undefined,[target,target],type==='hammer'?undefined:{id:gem.id,original:board[target.r][target.c].special},undefined,rulesVersion);
+ return resolveBoard(clone,seed,undefined,[target,target],type==='hammer'?undefined:{id:gem.id,original:board[target.r][target.c].special},undefined,rulesVersion,objectives);
 }
 
 export {replaySwaps,InvalidReplayError} from './replay';
@@ -118,16 +123,16 @@ export type {ReplayAction,ActionReplayResult} from './replay-actions';
 
 /** New royal powers are separate from historical Booster types and replay rules. */
 export type RoyalPower='crown'|'amethyst'|'alchemy';
-export function royalPower(board:Board,target:Pos,type:RoyalPower,seed:number,rulesVersion?:Level['rulesVersion']):ResolveResult {
+export function royalPower(board:Board,target:Pos,type:RoyalPower,seed:number,rulesVersion?:Level['rulesVersion'],objectives?:{goals:Goal[];collected:number[];iceBroken:number}):ResolveResult {
  const n=board.length;if(target.r<0||target.c<0||target.r>=n||target.c>=n)throw Error('Invalid target');
  const selected=board[target.r][target.c];if(selected.pet||selected.void||selected.kind<0)throw Error('Invalid target');
  if(type==='crown'){
   const positions:Pos[]=[];board.forEach((row,r)=>row.forEach((g,c)=>{if(!g.pet&&!g.void&&g.kind===selected.kind)positions.push({r,c})}));
-  return resolveBoard(board,seed,undefined,undefined,undefined,{positions,unlockCages:true,forceClear:true},rulesVersion);
+  return resolveBoard(board,seed,undefined,undefined,undefined,{positions,unlockCages:true,forceClear:true},rulesVersion,objectives);
  }
  if(type==='amethyst'){
   const positions:Pos[]=[];for(let i=0;i<n;i++){positions.push({r:target.r,c:i});if(i!==target.r)positions.push({r:i,c:target.c})}
-  return resolveBoard(board,seed,undefined,undefined,undefined,{positions},rulesVersion);
+  return resolveBoard(board,seed,undefined,undefined,undefined,{positions},rulesVersion,objectives);
  }
  const random=rng(seed),eligible:Pos[]=[];board.forEach((row,r)=>row.forEach((g,c)=>{if(!g.pet&&!g.void&&!g.ice&&!g.cage&&!g.special&&g.kind>=0)eligible.push({r,c})}));
  if(!eligible.length)throw Error('No ordinary gems to transform');
@@ -137,3 +142,6 @@ export function royalPower(board:Board,target:Pos,type:RoyalPower,seed:number,ru
 }
 
 export * from './worlds';
+
+export {fusionName,planFusion,specialTier} from './fusions';
+export type {FusionName,FusionPlan} from './fusions';

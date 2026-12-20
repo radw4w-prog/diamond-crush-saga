@@ -41,13 +41,23 @@ export function GameEffects({effect,size}:{effect:EffectState|null;size:number})
     const draw=(now:number)=>{
       if(now-lastDraw<15){frame=requestAnimationFrame(draw);return}
       lastDraw=now;
-      const t=reduced?1:Math.min(1,(now-started)/duration);
+      const t=reduced?1:Math.max(0,Math.min(1,(now-started)/duration));
       ctx.setTransform(scale,0,0,scale,0,0);
       ctx.clearRect(0,0,size*UNIT,size*UNIT);
       ctx.save();
       ctx.globalCompositeOperation='lighter';
 
       if(effect.phase==='impact'){
+        if(effect.event.fusion){
+          const fusion=effect.event.fusion,{x,y}=pos(fusion.center),fade=Math.sin(Math.PI*t);
+          ctx.save();ctx.globalAlpha=fade;ctx.shadowColor='#ffe08c';ctx.shadowBlur=mobile?12:26;ctx.strokeStyle='#fff4c7';ctx.lineWidth=6*(1-t)+2;
+          const line=(r:number,c:number)=>{if(r>=0&&r<size){ctx.beginPath();ctx.moveTo(0,(r+.5)*UNIT);ctx.lineTo(size*UNIT,(r+.5)*UNIT);ctx.stroke()}if(c>=0&&c<size){ctx.beginPath();ctx.moveTo((c+.5)*UNIT,0);ctx.lineTo((c+.5)*UNIT,size*UNIT);ctx.stroke()}};
+          if(fusion.name==='astral-cross')line(fusion.center.r,fusion.center.c);
+          else if(fusion.name==='triple-ray')for(let d=-1;d<=1;d++)line(fusion.center.r+d,fusion.center.c+d);
+          else if(fusion.name==='ray-storm'||fusion.name==='royal-chain')for(const target of fusion.converted.slice(0,40)){const q=pos(target);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(q.x,q.y);ctx.stroke()}
+          else{ctx.beginPath();ctx.arc(x,y,(fusion.name==='supreme-eclipse'?size*UNIT:2.5*UNIT)*t,0,Math.PI*2);ctx.stroke()}
+          for(const target of fusion.bolts){const q=pos(target);ctx.strokeStyle='#dcabff';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(q.x,q.y);ctx.stroke()}ctx.restore();
+        }
         // Bound particle work on large cascades to keep frame time predictable.
         const visibleHits=effect.event.hits.slice(0,mobile?12:24);
         for(const [index,p] of visibleHits.entries()){
