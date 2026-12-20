@@ -32,6 +32,7 @@ export function createReplayRunRouter(db:PrismaClient){
   const u=await db.user.findUnique({where:{id:req.userId},select:{id:true,banned:true,maxLevel:true}});
   if(!u||u.banned)return res.status(401).json({error:'Unauthorized'});
   if(n>u.maxLevel)return res.status(403).json({error:'Level locked'});
+  if(n>30&&n<=120){const required=Math.floor((n-1)/30)*30,completed=await db.levelProgress.count({where:{userId:u.id,level:{gte:1,lte:required},stars:{gte:1}}});if(completed!==required)return res.status(403).json({error:'Level locked'})}
   const override=await db.levelOverride.findUnique({where:{level:n}});
   let level;
   try{level=levelSchema.parse(effectiveLevel(n,override))}catch{return res.status(422).json({error:'Invalid level configuration'})}

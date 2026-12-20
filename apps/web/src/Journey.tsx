@@ -4,34 +4,39 @@ import {useEffect,useLayoutEffect,useRef,useState,type FormEvent} from 'react';
 import {ChevronRight,Lock,Search,UserRound,X} from 'lucide-react';
 import {apiUrl} from './api';
 import {useStore,OUTFIT_PRICES,type Outfit} from './store';
-import {currentPlayableLevel,playableLevel,worldOneComplete} from '@diamond/shared';
+import {currentPlayableLevel,playableLevel,worldUnlocked} from '@diamond/shared';
 import {motion,useReducedMotion} from 'framer-motion';
 import './journey.css';
 
-const MAX_LEVEL=60;
-// Hand-positioned along the illustrated path, bottom to top. One panorama per world.
-const pathX:Record<1|2,number[]>={
- 1:[36,35,34,36,43,50,58,65,69,71,69,64,57,50,43,38,38,42,50,54,50,41,36,36,43,54,64,63,50,48],
- 2:[48,47,44,40,44,51,58,65,74,80,84,78,70,60,52,50,54,59,64,67,64,56,48,43,40,44,52,58,53,49]
+const MAX_LEVEL=120;
+type World=1|2|3|4;
+// X coordinates sampled at each marker's Y on the painted stone paths.
+const garden=[42,37,34,34,40,51,58,65,72,73,68,58,48,39,36,41,52,57,43,35,35,47,65,66,43,52,59,42,48,55];
+const pathX:Record<World,number[]>={
+ 1:garden,
+ 2:[52,42,45,54,66,62,65,78,85,78,62,58,50,56,47,45,55,70,71,55,46,49,42,39,55,59,51,50,50,50],
+ 3:garden,
+ 4:[67,74,65,51,56,67,31,20,22,42,72,80,78,60,32,24,28,43,40,34,40,29,27,41,52,35,31,55,67,70]
 };
+const worldNames:Record<World,[string,string]>={1:['Grădina Cristalelor','Crystal Garden'],2:['Golful Safirelor','Sapphire Cove'],3:['Culmile Rubinelor','Ruby Summit'],4:['Pădurea Smaraldelor','Emerald Forest']};
 const outfitList:Outfit[]=['classic','scarf','cape','glasses'];
 export function CrystalMascot({outfit='classic'}:{outfit?:Outfit}){return <span className={`crystal-mascot outfit-${outfit}`}><img src="/mascot/crystal-mascot.png" alt=""/>{outfit!=='classic'&&<svg className="mascot-accessory" viewBox="0 0 100 100" aria-hidden="true">{outfit==='scarf'?<><path d="M20 70 Q50 80 80 70 L78 82 Q50 91 22 82 Z" fill="#ed3d75" stroke="#ffca88" strokeWidth="3"/><path d="M61 79 L66 99 L78 98 L72 78" fill="#ed3d75" stroke="#ffca88" strokeWidth="2"/></>:outfit==='cape'?<><path d="M25 68 Q9 76 8 97 Q29 91 38 83 M75 68 Q91 76 92 97 Q71 91 62 83" fill="#e3335f" stroke="#ffd891" strokeWidth="3"/><path d="M36 73 Q50 80 64 73" fill="none" stroke="#ffd891" strokeWidth="4"/></>:<><path d="M16 48 Q29 43 43 48 L43 56 Q29 64 19 56 Z M57 48 Q71 43 84 48 L81 56 Q71 64 57 56 Z" fill="#202a56" fillOpacity=".9" stroke="#ffe2a0" strokeWidth="3"/><path d="M43 50 Q50 46 57 50" fill="none" stroke="#ffe2a0" strokeWidth="3"/></>}</svg>}</span>}
 
 export function Journey({screen,onEnter,onPlay,onResumeGame,facebookEnabled,onFacebook}:{facebookEnabled?:boolean;onFacebook?:()=>void;screen:'welcome'|'map';onEnter:()=>void;onPlay:(level:number)=>Promise<void>;onResumeGame?:()=>void}){
  const store=useStore(),ro=store.lang==='ro',t=(a:string,b:string)=>ro?a:b;
  const [chooseAvatar,setChooseAvatar]=useState(false),[outfitError,setOutfitError]=useState(''),[logoError,setLogoError]=useState(false);
- const reduced=useReducedMotion();const unlocked=worldOneComplete(store.stars);const actualLevel=currentPlayableLevel(store.level,store.stars);const [world,setWorld]=useState<1|2>(actualLevel>30?2:1);const route=useRef<HTMLDivElement>(null);const [mascotPos,setMascotPos]=useState<{fromX:number;fromY:number;toX:number;toY:number;hop:boolean}|null>(null);
+ const reduced=useReducedMotion();const actualLevel=currentPlayableLevel(store.level,store.stars);const [world,setWorld]=useState<World>(Math.ceil(actualLevel/30) as World);const route=useRef<HTMLDivElement>(null);const [mascotPos,setMascotPos]=useState<{fromX:number;fromY:number;toX:number;toY:number;hop:boolean}|null>(null);
  useEffect(()=>{try{localStorage.removeItem('diamond-royal-pet-v1');localStorage.removeItem('diamond-crush-avatar-v1')}catch{/* storage unavailable */}},[]);
  const [auth,setAuth]=useState<'login'|'register'|null>(null),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[username,setUsername]=useState(''),[error,setError]=useState(''),[pending,setPending]=useState(false);
  const [loadingLevel,setLoadingLevel]=useState<number|null>(null),[searchOpen,setSearchOpen]=useState(false),[searchValue,setSearchValue]=useState('');
  const [focusLevel,setFocusLevel]=useState(actualLevel);
  const scrolling=useRef<HTMLDivElement>(null);
- const activeLevel=world===1?Math.min(30,actualLevel):Math.max(31,Math.min(60,actualLevel));
+ const activeLevel=Math.max((world-1)*30+1,Math.min(world*30,actualLevel));
  useLayoutEffect(()=>{if(screen!=='map')return;const el=scrolling.current,node=el?.querySelector<HTMLElement>(`[data-level="${focusLevel}"]`);if(el&&node)el.scrollTop+=node.getBoundingClientRect().top-el.getBoundingClientRect().top-el.clientHeight*.64},[screen,focusLevel,world]);
- useLayoutEffect(()=>{if(screen!=='map'||!route.current)return;const root=route.current,destination=root.querySelector<HTMLElement>(`[data-level="${activeLevel}"]`);if(!destination)return;let from=destination,hop=false;try{const previous=Number(sessionStorage.getItem('diamond-map-hop'));if(previous>0&&previous+1===activeLevel&&Math.ceil(previous/30)===world){const node=root.querySelector<HTMLElement>(`[data-level="${previous}"]`);if(node){from=node;hop=true}sessionStorage.removeItem('diamond-map-hop')}else if(previous===30&&world===2)sessionStorage.removeItem('diamond-map-hop')}catch{}const base=root.getBoundingClientRect(),a=from.getBoundingClientRect(),b=destination.getBoundingClientRect();setMascotPos({fromX:a.left-base.left+a.width/2,fromY:a.top-base.top-27,toX:b.left-base.left+b.width/2,toY:b.top-base.top-27,hop:hop&&!reduced})},[screen,world,activeLevel,reduced]);
+ useLayoutEffect(()=>{if(screen!=='map'||!route.current)return;const root=route.current,destination=root.querySelector<HTMLElement>(`[data-level="${activeLevel}"]`);if(!destination)return;let from=destination,hop=false;try{const previous=Number(sessionStorage.getItem('diamond-map-hop'));if(previous>0&&previous+1===activeLevel&&Math.ceil(previous/30)===world){const node=root.querySelector<HTMLElement>(`[data-level="${previous}"]`);if(node){from=node;hop=true}sessionStorage.removeItem('diamond-map-hop')}else if(previous>0&&Math.ceil(previous/30)!==world)sessionStorage.removeItem('diamond-map-hop')}catch{}const base=root.getBoundingClientRect(),a=from.getBoundingClientRect(),b=destination.getBoundingClientRect();setMascotPos({fromX:a.left-base.left+a.width/2,fromY:a.top-base.top-27,toX:b.left-base.left+b.width/2,toY:b.top-base.top-27,hop:hop&&!reduced})},[screen,world,activeLevel,reduced]);
  function centerPlayer(){setFocusLevel(activeLevel);const el=scrolling.current,node=el?.querySelector<HTMLElement>(`[data-level="${activeLevel}"]`);if(el&&node)el.scrollTop+=node.getBoundingClientRect().top-el.getBoundingClientRect().top-el.clientHeight*.64;}
- function changeWorld(next:1|2){if(next===2&&!unlocked)return;setMascotPos(null);setWorld(next);setFocusLevel(next===1?Math.min(30,actualLevel):Math.max(31,actualLevel));}
- function jumpToLevel(event:FormEvent){event.preventDefault();const n=Number(searchValue);if(!Number.isInteger(n)||n<1||n>MAX_LEVEL||n>30&&!unlocked)return;setWorld(n<=30?1:2);setFocusLevel(n);setSearchOpen(false);}
+ function changeWorld(next:World){if(!worldUnlocked(next,store.stars))return;setMascotPos(null);setWorld(next);setFocusLevel(Math.max((next-1)*30+1,Math.min(next*30,actualLevel)));}
+ function jumpToLevel(event:FormEvent){event.preventDefault();const n=Number(searchValue),next=Math.ceil(n/30) as World;if(!Number.isInteger(n)||n<1||n>MAX_LEVEL||!worldUnlocked(next,store.stars))return;setWorld(next);setFocusLevel(n);setSearchOpen(false);}
  const setLanguage=(value:'ro'|'en')=>store.setLang(value);
  async function signIn(event:FormEvent){
   event.preventDefault();if(pending)return;setError('');setPending(true);
@@ -82,10 +87,10 @@ export function Journey({screen,onEnter,onPlay,onResumeGame,facebookEnabled,onFa
     <button className="welcome-secondary" onClick={()=>{setError('');setAuth('login')}}><UserRound size={19}/>{store.token?t('Schimbă contul','Switch account'):t('Conectare / Cont nou','Sign in / Create account')}</button>
    </div>{error&&!auth&&<p role="alert" className="journey-error">{error}</p>}{error&&!auth&&store.token&&<button className="journey-link" onClick={onEnter}>{t('Continuă offline cu datele locale','Continue offline with local data')}</button>}<p className="welcome-footnote">{t('Invitat: progresul se păstrează pe acest dispozitiv.','Guest: progress is saved on this device.')}</p>
   </main>:<>
-   <header className="journey-header"><div><span>✦ {t('LUMEA','WORLD')} {world} · {world===1?'1–30':'31–60'}</span><h1>{world===1?t('Grădina Cristalelor','Crystal Garden'):t('Golful Safirelor','Sapphire Cove')}</h1><p>{t('Nivel deblocat','Unlocked level')} {activeLevel} · {store.token?store.username:t('Invitat','Guest')}</p></div><button className="avatar-toggle" aria-label={t('Garderoba personajului','Character wardrobe')} onClick={()=>{setOutfitError('');setChooseAvatar(true)}}><CrystalMascot outfit={store.outfit}/></button></header>
-   <nav className="world-selector" aria-label={t('Alege lumea','Choose world')}><button aria-pressed={world===1} onClick={()=>changeWorld(1)}>{t('Lumea 1','World 1')}</button><button aria-pressed={world===2} disabled={!unlocked} onClick={()=>changeWorld(2)}>{unlocked?'✦':'🔒'} {t('Lumea 2','World 2')}</button></nav>
+   <header className="journey-header"><div><span>✦ {t('LUMEA','WORLD')} {world} · {`${(world-1)*30+1}–${world*30}`}</span><h1>{t(...worldNames[world])}</h1><p>{t('Nivel deblocat','Unlocked level')} {activeLevel} · {store.token?store.username:t('Invitat','Guest')}</p></div><button className="avatar-toggle" aria-label={t('Garderoba personajului','Character wardrobe')} onClick={()=>{setOutfitError('');setChooseAvatar(true)}}><CrystalMascot outfit={store.outfit}/></button></header>
+   <nav className="world-selector" aria-label={t('Alege lumea','Choose world')}>{([1,2,3,4] as World[]).map(w=><button key={w} aria-label={`${t('Lumea','World')} ${w}`} aria-pressed={world===w} disabled={!worldUnlocked(w,store.stars)} onClick={()=>changeWorld(w)}>{w>1&&!worldUnlocked(w,store.stars)?'🔒 ':''}{t('Lumea','World')} {w}</button>)}</nav>
    <div className="journey-scroll" ref={scrolling} aria-label={t('Harta nivelurilor','Level map')}>
-    <div className="world-route" ref={route}><div className={`island-segment crystal-garden-segment continuous-world ${world===2?'sapphire-cove-segment':''}`} data-world={world}>
+    <div className="world-route" ref={route}><div className={`island-segment crystal-garden-segment continuous-world world-path-${world} ${world===2?'sapphire-cove-segment':''}`} data-world={world}>
      {pathX[world].map((x,i)=>{const n=(world-1)*30+i+1,y=94-i*(84/29);return <div key={n} data-level={n} className="journey-node-wrap" style={{left:`${x}%`,top:`${y}%`}}>
       <button className={`journey-node ${n===activeLevel?'current':''} ${!playableLevel(n,store.level,store.stars)?'locked':''} ${store.stars[n]?'complete':''} ${n>=1000?'large-number':''}`} disabled={!playableLevel(n,store.level,store.stars)||loadingLevel!==null} aria-label={`${t('Nivelul','Level')} ${n}${!playableLevel(n,store.level,store.stars)?t(' blocat',' locked'):''}`} onClick={()=>{if(playableLevel(n,useStore.getState().level,useStore.getState().stars))void playLevel(n)}}>
        <strong>{n}</strong><small>{!playableLevel(n,store.level,store.stars)?<Lock size={10}/>:store.stars[n]?'★'.repeat(store.stars[n]):'✦'}</small>

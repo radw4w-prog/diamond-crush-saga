@@ -1,0 +1,8 @@
+import {describe,it,expect} from 'vitest';
+import {currentPlayableLevel,goalsFor,levelFor,levelForV54,makeBoard,matches,playableLevel,replaySwaps,validMoves,worldUnlocked} from './index';
+const stars=(n:number)=>Object.fromEntries(Array.from({length:n},(_,i)=>[i+1,1]));
+describe('new worlds and frozen replay compatibility',()=>{
+ it('checks every preceding world before unlocking levels 61 and 91',()=>{expect(worldUnlocked(3,stars(59))).toBe(false);expect(worldUnlocked(3,stars(60))).toBe(true);expect(worldUnlocked(4,stars(89))).toBe(false);expect(worldUnlocked(4,stars(90))).toBe(true);expect(playableLevel(61,61,stars(59))).toBe(false);expect(playableLevel(61,61,stars(60))).toBe(true);expect(playableLevel(91,91,stars(89))).toBe(false);expect(playableLevel(91,91,stars(90))).toBe(true);expect(playableLevel(121,121,stars(120))).toBe(false);expect(currentPlayableLevel(91,stars(60))).toBe(61)});
+ it('has playable seeded boards and normal goals for each of the new 60 levels',()=>{for(let n=61;n<=120;n++){const level=levelFor(n);expect(level.rulesVersion).toBe(n<=90?13:14);expect(level.timeLimit).toBeNull();expect(goalsFor(level).some(g=>g.type==='pet')).toBe(false);for(let seed=1;seed<=10;seed++){const board=makeBoard({...level,seed});expect(matches(board).size).toBe(0);expect(validMoves(board).length).toBeGreaterThan(0);expect(board.flat().some(g=>g.pet)).toBe(false)}}});
+ it('preserves old frozen configurations and deterministic replays',()=>{const old={...levelForV54(66),seed:24};const [from,to]=validMoves(makeBoard(old))[0];expect(replaySwaps(old,[{from,to}])).toEqual(replaySwaps(old,[{from,to}]));expect(levelFor(66).rulesVersion).toBe(13)});
+});

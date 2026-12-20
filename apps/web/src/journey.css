@@ -104,3 +104,11 @@
 .journey-map:before{background:linear-gradient(#100a25b3,#120b27c9),url('/worlds/crystal-garden-v56.jpg') center 40%/cover no-repeat;filter:blur(12px);transform:scale(1.04)}
 .journey-map.journey-world-2:before{background-image:linear-gradient(#071a35b3,#08162ac9),url('/worlds/sapphire-cove-v56.jpg')}
 .journey-map .journey-scroll{background:transparent}
+
+/* V57: separate panoramas, one route per world. */
+.world-selector{max-width:calc(100% - 80px);flex-wrap:wrap}
+.world-selector button{padding:6px 9px}
+.journey-map .continuous-world.world-path-3{background-image:url('/worlds/ruby-summit-v57.jpg')}
+.journey-map .continuous-world.world-path-4{background-image:url('/worlds/emerald-forest-v57.jpg')}
+.journey-map.journey-world-3:before{background-image:linear-gradient(#291014b3,#27100fc9),url('/worlds/ruby-summit-v57.jpg')}
+.journey-map.journey-world-4:before{background-image:linear-gradient(#071e17b3,#0c2019c9),url('/worlds/emerald-forest-v57.jpg')}

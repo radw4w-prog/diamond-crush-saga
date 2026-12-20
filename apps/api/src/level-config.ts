@@ -16,7 +16,7 @@ function sameObject(value:Record<string,unknown>,expected:Record<string,unknown>
  * An admin override identical to a historical default is indistinguishable from seed.
  */
 export function effectiveLevel(n:number,override:Override|null):unknown{
- // Worlds 1 and 2 use curated configurations, while stored overrides remain untouched.
+ // Worlds 1 and 2 use curated configurations; later explicit admin overrides remain intact.
  if(n>=1&&n<=60)return levelFor(n);
  if(!override)return levelFor(n);
  const parsed:unknown=JSON.parse(override.config);
