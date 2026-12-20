@@ -1,3 +1,4 @@
+import {InstallPrompt} from './InstallPrompt';
 import {brokenGlass} from './glass-effects';
 import {signOutSafely} from './account-logout';
 import {RewardedDemo} from './RewardedDemo';
@@ -140,6 +141,6 @@ function Boot(){
   const tasks=[prepareJewels(v=>{jewels=v;update()}).finally(()=>{jewels=1;update()})];
   void Promise.allSettled(tasks).then(()=>window.setTimeout(()=>{if(active)setReady(true)},Math.max(0,650-(Date.now()-start))));return()=>{active=false};
  },[]);
- return <AnimatePresence mode="wait">{ready?<motion.div key="game" initial={{opacity:0}} animate={{opacity:1}} transition={{duration:.55}}><App/></motion.div>:<motion.div key="loading" exit={{opacity:0}} transition={{duration:.35}}><LoadingScreen progress={progress}/></motion.div>}</AnimatePresence>
+ return <AnimatePresence mode="wait">{ready?<motion.div key="game" initial={{opacity:0}} animate={{opacity:1}} transition={{duration:.55}}><App/><InstallPrompt/></motion.div>:<motion.div key="loading" exit={{opacity:0}} transition={{duration:.35}}><LoadingScreen progress={progress}/></motion.div>}</AnimatePresence>
 }
 createRoot(document.getElementById('root')!).render(<Boot/>);
