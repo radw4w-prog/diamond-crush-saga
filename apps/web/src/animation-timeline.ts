@@ -8,7 +8,7 @@ export function buildResolutionTimeline(effects:readonly EffectEvent[],env:Timel
  const steps:TimelineStep[]=[];
  effects.forEach((event,frameIndex)=>{
   if(event.hits.length)steps.push({phase:'impact',frameIndex,duration:env.reduced?80:env.mobile?(event.activated.length?260:180):460});
-  steps.push({phase:'settle',frameIndex,duration:env.reduced?80:env.mobile?500:540});
+  steps.push({phase:'settle',frameIndex,duration:event.settleStep?(env.reduced?25:140):(env.reduced?80:env.mobile?500:540)});
  });return steps;
 }
 /** Callers provide cancellation and a clock; old levels cannot apply later stages. */

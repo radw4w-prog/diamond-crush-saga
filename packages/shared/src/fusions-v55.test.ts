@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {planFusion,resolveBoard,levelFor,levelForV54,goalsFor,replaySwaps,replayActions,swap,validMoves,makeBoard,type Board,type Gem} from './index';
+import {planFusion,resolveBoard,levelForV57 as levelFor,levelForV54,goalsFor,replaySwaps,replayActions,swap,validMoves,makeBoard,type Board,type Gem} from './index';
 function fixture():Board{return Array.from({length:7},(_,r)=>Array.from({length:7},(_,c)=>({id:r*7+c,kind:(r*2+c)%6})));}
 const a={r:3,c:2},b={r:3,c:3};
 const cases:[NonNullable<Gem['special']>,NonNullable<Gem['special']>,string][]=[['laser','laserV','astral-cross'],['laser','bomb','triple-ray'],['bomb','burst','crystal-supernova'],['laser','nova','ray-storm'],['bomb','nova','royal-chain'],['nova','nova','supreme-eclipse']];

@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {goalsFor,levelFor,levelForV51,makeBoard,matches,validMoves} from './index';
+import {goalsFor,levelForV57 as levelFor,levelForV51,makeBoard,matches,validMoves} from './index';
 import {replaySwaps} from './replay';
 describe('Crystal Garden beginner world',()=>{
  it('progresses steadily without timers or rescue objectives',()=>{let previous=0;for(let n=1;n<=30;n++){const l=levelFor(n);expect(l.rulesVersion).toBe(11);expect(l.target).toBeGreaterThan(previous);previous=l.target;expect(l.timeLimit).toBeNull();expect(l.hard).toBe(false);expect(l.moves).toBeGreaterThanOrEqual(26);expect(goalsFor(l).some(g=>g.type==='pet')).toBe(false)}});
