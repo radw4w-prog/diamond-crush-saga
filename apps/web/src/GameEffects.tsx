@@ -54,15 +54,16 @@ export function GameEffects({effect,size}:{effect:EffectState|null;size:number})
           const {x,y}=pos(p),radius=12+34*t;
           const gradient=ctx.createRadialGradient(x,y,0,x,y,radius);
           gradient.addColorStop(0,`rgba(255,255,255,${.72*(1-t)})`);
-          gradient.addColorStop(.32,`rgba(147,220,255,${.52*(1-t)})`);
-          gradient.addColorStop(1,'rgba(147,84,255,0)');
+          gradient.addColorStop(.32,`rgba(255,214,138,${.50*(1-t)})`);
+          gradient.addColorStop(1,'rgba(242,172,79,0)');
           ctx.fillStyle=gradient;
           ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fill();
           if(index%(mobile?3:2)===0){
             ctx.save();ctx.globalAlpha=(1-t)*.7;ctx.strokeStyle='#ffe8ce';ctx.lineWidth=Math.max(1,3*(1-t));
             ctx.beginPath();ctx.arc(x,y,8+radius*.8*t,0,Math.PI*2);ctx.stroke();ctx.restore();
           }
-          if(index%(mobile?2:1)===0)for(let k=0;k<(mobile?4:8);k++)shard(x,y,'#b9edff',t,k+index);
+          if(index%(mobile?2:1)===0)for(let k=0;k<(mobile?4:8);k++)shard(x,y,'#ffdda0',t,k+index);
+          if(index%(mobile?3:2)===0){ctx.save();ctx.translate(x,y);ctx.rotate(t*.45);ctx.globalAlpha=Math.sin(Math.PI*t)*.72;ctx.strokeStyle='#fff3cd';ctx.shadowColor='#ffd68c';ctx.shadowBlur=mobile?3:9;ctx.lineWidth=1.5;const ray=7+15*t;ctx.beginPath();ctx.moveTo(-ray,0);ctx.lineTo(ray,0);ctx.moveTo(0,-ray);ctx.lineTo(0,ray);ctx.stroke();ctx.restore()}
         }
 
         for(const hit of effect.event.activated){

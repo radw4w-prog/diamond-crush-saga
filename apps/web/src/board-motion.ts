@@ -5,9 +5,9 @@ export function easeSwap(progress:number):number{
 }
 export function easeFall(progress:number):number{
  const t=Math.max(0,Math.min(1,progress));
- // Gravity-led travel with a restrained, non-overshooting settling bounce.
- if(t<.72)return (t/.72)*(t/.72);
- const u=(t-.72)/.28;return 1-.045*Math.sin(Math.PI*u)*Math.pow(1-u,1.5);
+ // Accelerate downward, then settle monotonically: never travel back upward.
+ if(t<.72)return .9*(t/.72)*(t/.72);
+ const u=(t-.72)/.28;return .9+.1*(1-Math.pow(1-u,3));
 }
 export function gemPose(progress:number,falling:boolean,newGem:boolean){
  const t=Math.max(0,Math.min(1,progress));
@@ -20,7 +20,7 @@ export function gemPose(progress:number,falling:boolean,newGem:boolean){
 
 /** A falling column leads with its lowest gem; all pieces settle within the same frame. */
 export function fallProgress(progress:number,row:number,column:number,size:number):number{
- const delay=Math.min(.24,Math.max(0,size-1-row)*.024+(column%3)*.008);
+ const delay=Math.min(.28,Math.max(0,size-1-row)*.032+(column%3)*.012);
  return Math.max(0,Math.min(1,(progress-delay)/(1-delay)));
 }
 /** Stack newly spawned gems just above the board, in their final column order. */

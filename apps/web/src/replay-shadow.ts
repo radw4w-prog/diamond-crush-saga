@@ -6,8 +6,8 @@ export type ShadowOutcome='matched'|'mismatch'|'unavailable';
 const object=(v:unknown):v is Record<string,unknown>=>typeof v==='object'&&v!==null;
 const integer=(v:unknown,min:number,max:number):v is number=>typeof v==='number'&&Number.isInteger(v)&&v>=min&&v<=max;
 function levelFrom(v:unknown,n:number):Level|null{
- if(!object(v)||v.number!==n||!integer(v.seed,0,0xffffffff)||!integer(v.size,6,10)||!integer(v.moves,1,100)||!integer(v.target,1,100000000)||typeof v.hard!=='boolean'||v.timeLimit!==null||!integer(v.reward,0,1000000)||!integer(v.obstacles,0,50)||(v.rulesVersion!==undefined&&v.rulesVersion!==2&&v.rulesVersion!==3&&v.rulesVersion!==4&&v.rulesVersion!==5&&v.rulesVersion!==6&&v.rulesVersion!==7&&v.rulesVersion!==8))return null;
- return {number:n,seed:v.seed,size:v.size,moves:v.moves,target:v.target,hard:v.hard,timeLimit:null,reward:v.reward,obstacles:v.obstacles,...(v.rulesVersion===2||v.rulesVersion===3||v.rulesVersion===4||v.rulesVersion===5||v.rulesVersion===6||v.rulesVersion===7||v.rulesVersion===8?{rulesVersion:v.rulesVersion}:{})};
+ if(!object(v)||v.number!==n||!integer(v.seed,0,0xffffffff)||!integer(v.size,6,10)||!integer(v.moves,1,100)||!integer(v.target,1,100000000)||typeof v.hard!=='boolean'||v.timeLimit!==null||!integer(v.reward,0,1000000)||!integer(v.obstacles,0,50)||(v.rulesVersion!==undefined&&v.rulesVersion!==2&&v.rulesVersion!==3&&v.rulesVersion!==4&&v.rulesVersion!==5&&v.rulesVersion!==6&&v.rulesVersion!==7&&v.rulesVersion!==8&&v.rulesVersion!==9&&v.rulesVersion!==10))return null;
+ return {number:n,seed:v.seed,size:v.size,moves:v.moves,target:v.target,hard:v.hard,timeLimit:null,reward:v.reward,obstacles:v.obstacles,...(v.rulesVersion===2||v.rulesVersion===3||v.rulesVersion===4||v.rulesVersion===5||v.rulesVersion===6||v.rulesVersion===7||v.rulesVersion===8||v.rulesVersion===9||v.rulesVersion===10?{rulesVersion:v.rulesVersion}:{})};
 }
 const headers=(token:string)=>({'Content-Type':'application/json',Authorization:`Bearer ${token}`});
 /** Shadow mode never replaces the ordinary save or awards any server-side rewards. */

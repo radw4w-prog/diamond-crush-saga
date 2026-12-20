@@ -9,7 +9,7 @@ function progress(level:Level,s:State):number {
 function finished(level:Level,s:State):boolean{return progress(level,s)>=goalsFor(level).length-1e-9;}
 function apply(level:Level,s:State,[a,b]:Choice):State {
  const pair=Boolean(s.board[a.r][a.c].special&&s.board[b.r][b.c].special);
- const r=resolveBoard(swap(s.board,a,b,(level.rulesVersion===5||level.rulesVersion===6)),level.seed+s.score+s.moves*997,b,pair?[a,b]:undefined);
+ const r=resolveBoard(swap(s.board,a,b,(level.rulesVersion===5||level.rulesVersion===6)),level.seed+s.score+s.moves*997,b,pair?[a,b]:undefined,undefined,undefined,level.rulesVersion);
  return {board:r.board,score:s.score+r.score,moves:s.moves-1,pets:s.pets+r.petsRescued,ice:s.ice+r.iceBroken,combos:s.combos+(r.combos>=2?1:0),collected:s.collected.map((x,i)=>x+r.clearedByKind[i])};
 }
 function run(level:Level,policy:'random'|'greedy'):{won:boolean;stuck:boolean} {

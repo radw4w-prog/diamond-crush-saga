@@ -36,13 +36,13 @@ export function replayActions(level:Level,actions:readonly ReplayAction[]):Actio
    if(board[a.r][a.c].ice||board[a.r][a.c].cage||board[b.r][b.c].ice||board[b.r][b.c].cage||board[a.r][a.c].void||board[b.r][b.c].void||((level.rulesVersion!==5&&level.rulesVersion!==6)&&(board[a.r][a.c].pet||board[b.r][b.c].pet))||(board[a.r][a.c].pet&&board[b.r][b.c].pet))throw new InvalidReplayError('locked-gem',i);
    const combined=Boolean(board[a.r][a.c].special&&board[b.r][b.c].special),next=swap(board,a,b,(level.rulesVersion===5||level.rulesVersion===6));
    if(!validMoves(board,(level.rulesVersion===5||level.rulesVersion===6)).some(([x,y])=>(x.r===a.r&&x.c===a.c&&y.r===b.r&&y.c===b.c)||(x.r===b.r&&x.c===b.c&&y.r===a.r&&y.c===a.c)))throw new InvalidReplayError('no-match',i);
-   previous=save();result=resolveBoard(next,level.seed+score+movesRemaining*997,b,combined?[a,b]:undefined);
+   previous=save();result=resolveBoard(next,level.seed+score+movesRemaining*997,b,combined?[a,b]:undefined,undefined,undefined,level.rulesVersion);
    board=result.board;if(!validMoves(board,(level.rulesVersion===5||level.rulesVersion===6)).length)board=shuffleBoard(board,level.seed+score+movesRemaining+123,(level.rulesVersion===5||level.rulesVersion===6))||board;
    movesRemaining--;
   }else if(action.type==='booster'){
    if(!inside(action.target)||(board[action.target.r][action.target.c].pet||board[action.target.r][action.target.c].void)||!Object.prototype.hasOwnProperty.call(prices,action.booster))throw new InvalidReplayError('invalid-move',i);
    const cost=prices[action.booster];previous=save();coinsSpent+=cost;
-   result=activateBooster(board,action.target,action.booster,level.seed+score+movesRemaining*997+cost);
+   result=activateBooster(board,action.target,action.booster,level.seed+score+movesRemaining*997+cost,level.rulesVersion);
    board=result.board;if(!validMoves(board,(level.rulesVersion===5||level.rulesVersion===6)).length)board=shuffleBoard(board,level.seed+score+movesRemaining+cost,(level.rulesVersion===5||level.rulesVersion===6))||board;
   }else throw new InvalidReplayError('invalid-move',i);
   score+=result.score;iceBroken+=result.iceBroken;petsRescued+=result.petsRescued;comboCount+=result.combos>=2?1:0;
