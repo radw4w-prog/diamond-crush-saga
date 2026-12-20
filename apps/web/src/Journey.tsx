@@ -8,10 +8,12 @@ import {currentPlayableLevel,playableLevel,worldOneComplete} from '@diamond/shar
 import {motion,useReducedMotion} from 'framer-motion';
 import './journey.css';
 
-const MAX_LEVEL=60,SEGMENT_SIZE=10;
-// Positions correspond to the stone medallions painted into the map artwork,
-// listed from the bottom of one segment to the top.
-const platforms:[[number,number],...[number,number][]]=[[50,93],[69,84],[76,75],[59,66],[35,57],[24,48],[37,39],[61,30],[73,21],[50,12]];
+const MAX_LEVEL=60;
+// Hand-positioned along the illustrated path, bottom to top. One panorama per world.
+const pathX:Record<1|2,number[]>={
+ 1:[36,35,34,36,43,50,58,65,69,71,69,64,57,50,43,38,38,42,50,54,50,41,36,36,43,54,64,63,50,48],
+ 2:[48,47,44,40,44,51,58,65,74,80,84,78,70,60,52,50,54,59,64,67,64,56,48,43,40,44,52,58,53,49]
+};
 const outfitList:Outfit[]=['classic','scarf','cape','glasses'];
 export function CrystalMascot({outfit='classic'}:{outfit?:Outfit}){return <span className={`crystal-mascot outfit-${outfit}`}><img src="/mascot/crystal-mascot.png" alt=""/>{outfit!=='classic'&&<svg className="mascot-accessory" viewBox="0 0 100 100" aria-hidden="true">{outfit==='scarf'?<><path d="M20 70 Q50 80 80 70 L78 82 Q50 91 22 82 Z" fill="#ed3d75" stroke="#ffca88" strokeWidth="3"/><path d="M61 79 L66 99 L78 98 L72 78" fill="#ed3d75" stroke="#ffca88" strokeWidth="2"/></>:outfit==='cape'?<><path d="M25 68 Q9 76 8 97 Q29 91 38 83 M75 68 Q91 76 92 97 Q71 91 62 83" fill="#e3335f" stroke="#ffd891" strokeWidth="3"/><path d="M36 73 Q50 80 64 73" fill="none" stroke="#ffd891" strokeWidth="4"/></>:<><path d="M16 48 Q29 43 43 48 L43 56 Q29 64 19 56 Z M57 48 Q71 43 84 48 L81 56 Q71 64 57 56 Z" fill="#202a56" fillOpacity=".9" stroke="#ffe2a0" strokeWidth="3"/><path d="M43 50 Q50 46 57 50" fill="none" stroke="#ffe2a0" strokeWidth="3"/></>}</svg>}</span>}
 
@@ -67,9 +69,8 @@ export function Journey({screen,onEnter,onPlay,onResumeGame,facebookEnabled,onFa
   }
   setError('');onEnter();
  }
- const segments=[2,1,0];
 
- return <div className={`journey journey-${screen}`}>
+ return <div className={`journey journey-${screen} ${screen==='map'?`journey-world-${world}`:''}`}>
   <div className="journey-languages" role="group" aria-label={t('Limba','Language')}><button type="button" aria-pressed={!ro} onClick={()=>setLanguage('en')}>EN</button><button type="button" aria-pressed={ro} onClick={()=>setLanguage('ro')}>RO</button></div>
   {screen==='welcome'?<main className="welcome-main">
    {logoError&&<><div className="welcome-mark" aria-hidden="true">✦</div><div className="welcome-eyebrow">CRYSTAL ISLES</div></>}
@@ -84,13 +85,13 @@ export function Journey({screen,onEnter,onPlay,onResumeGame,facebookEnabled,onFa
    <header className="journey-header"><div><span>✦ {t('LUMEA','WORLD')} {world} · {world===1?'1–30':'31–60'}</span><h1>{world===1?t('Grădina Cristalelor','Crystal Garden'):t('Golful Safirelor','Sapphire Cove')}</h1><p>{t('Nivel deblocat','Unlocked level')} {activeLevel} · {store.token?store.username:t('Invitat','Guest')}</p></div><button className="avatar-toggle" aria-label={t('Garderoba personajului','Character wardrobe')} onClick={()=>{setOutfitError('');setChooseAvatar(true)}}><CrystalMascot outfit={store.outfit}/></button></header>
    <nav className="world-selector" aria-label={t('Alege lumea','Choose world')}><button aria-pressed={world===1} onClick={()=>changeWorld(1)}>{t('Lumea 1','World 1')}</button><button aria-pressed={world===2} disabled={!unlocked} onClick={()=>changeWorld(2)}>{unlocked?'✦':'🔒'} {t('Lumea 2','World 2')}</button></nav>
    <div className="journey-scroll" ref={scrolling} aria-label={t('Harta nivelurilor','Level map')}>
-    <div className="world-route" ref={route}>{segments.map(segment=><div className={`island-segment crystal-garden-segment ${world===2?'sapphire-cove-segment':''}`} key={segment} data-segment={segment}>
-     {platforms.map(([x,y],i)=>{const n=(world-1)*30+segment*SEGMENT_SIZE+i+1;if(n>MAX_LEVEL)return null;return <div key={n} data-level={n} className="journey-node-wrap" style={{left:`${x}%`,top:`${y}%`}}>
+    <div className="world-route" ref={route}><div className={`island-segment crystal-garden-segment continuous-world ${world===2?'sapphire-cove-segment':''}`} data-world={world}>
+     {pathX[world].map((x,i)=>{const n=(world-1)*30+i+1,y=94-i*(84/29);return <div key={n} data-level={n} className="journey-node-wrap" style={{left:`${x}%`,top:`${y}%`}}>
       <button className={`journey-node ${n===activeLevel?'current':''} ${!playableLevel(n,store.level,store.stars)?'locked':''} ${store.stars[n]?'complete':''} ${n>=1000?'large-number':''}`} disabled={!playableLevel(n,store.level,store.stars)||loadingLevel!==null} aria-label={`${t('Nivelul','Level')} ${n}${!playableLevel(n,store.level,store.stars)?t(' blocat',' locked'):''}`} onClick={()=>{if(playableLevel(n,useStore.getState().level,useStore.getState().stars))void playLevel(n)}}>
        <strong>{n}</strong><small>{!playableLevel(n,store.level,store.stars)?<Lock size={10}/>:store.stars[n]?'★'.repeat(store.stars[n]):'✦'}</small>
       </button>
      </div>})}
-    </div>)}
+    </div>
     {mascotPos&&<motion.div style={{x:'-50%',y:'-55%'}} className="map-mascot" data-testid="map-mascot" data-hopping={mascotPos.hop?'true':'false'} aria-label={t('Personajul tău','Your character')} initial={false} animate={mascotPos.hop?{left:[mascotPos.fromX,(mascotPos.fromX+mascotPos.toX)/2,mascotPos.toX],top:[mascotPos.fromY,Math.min(mascotPos.fromY,mascotPos.toY)-45,mascotPos.toY],scale:[1,1.14,1]}:{left:mascotPos.toX,top:mascotPos.toY,scale:1}} transition={{duration:mascotPos.hop?.85:0,ease:'easeInOut'}}><CrystalMascot outfit={store.outfit}/></motion.div>}
     </div>
    </div>

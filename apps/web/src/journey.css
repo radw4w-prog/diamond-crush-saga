@@ -94,3 +94,13 @@
 .wardrobe-grid button[aria-pressed=true]{border:2px solid #ffe495;box-shadow:0 0 15px #ffdf8177}.wardrobe-grid .crystal-mascot{width:67px;height:67px}.wardrobe-grid small{color:#f8d795}
 @media(max-height:520px) and (orientation:landscape){.world-selector{top:65px;left:12px}.world-selector button{padding:5px 9px}.wardrobe-grid{grid-template-columns:repeat(4,1fr)}.wardrobe-grid .crystal-mascot{width:45px;height:45px}}
 @media(prefers-reduced-motion:reduce){.map-mascot{animation:none!important}}
+
+/* V56: a single illustrated, continuous route per world. */
+.journey-map .continuous-world{width:min(100%,540px);height:max(1700px,calc(min(100vw, 540px) * 3.027));background-image:url('/worlds/crystal-garden-v56.jpg');background-position:center;background-size:100% 100%;background-repeat:no-repeat;box-shadow:0 0 55px #08031980}
+.journey-map .continuous-world.sapphire-cove-segment{background-image:url('/worlds/sapphire-cove-v56.jpg')}
+.journey-map .continuous-world .journey-node-wrap{width:clamp(40px,9vw,48px);height:clamp(40px,9vw,48px)}
+
+/* Soft matching scenery fills the desktop margins without tiling the route. */
+.journey-map:before{background:linear-gradient(#100a25b3,#120b27c9),url('/worlds/crystal-garden-v56.jpg') center 40%/cover no-repeat;filter:blur(12px);transform:scale(1.04)}
+.journey-map.journey-world-2:before{background-image:linear-gradient(#071a35b3,#08162ac9),url('/worlds/sapphire-cove-v56.jpg')}
+.journey-map .journey-scroll{background:transparent}
