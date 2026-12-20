@@ -1,7 +1,8 @@
+import {brokenGlass} from './glass-effects';
 import {useEffect,useRef} from 'react';
 import type {EffectEvent,Board,Pos} from '@diamond/shared';
 
-export type EffectState={id:number;phase:'impact'|'birth';event:EffectEvent;board:Board;sourceBoard?:Board};
+export type EffectState={id:number;phase:'impact'|'birth';event:EffectEvent;board:Board;sourceBoard?:Board;duration?:number};
 const palettes:Record<string,string>={laser:'#75e7ff',laserV:'#75e7ff',bomb:'#ffb35c',burst:'#ff88d7',nova:'#fff1a3'};
 const gemTones=['#d69bff','#7ddcff','#ff86a1','#ffdc75','#82f0a2','#ffb96b'];
 const UNIT=84;
@@ -19,7 +20,7 @@ export function GameEffects({effect,size}:{effect:EffectState|null;size:number})
     canvas.width=Math.round(size*UNIT*scale);
     canvas.height=Math.round(size*UNIT*scale);
     const started=performance.now();
-    const duration=reduced?1:mobile?(effect.phase==='impact'?(effect.event.activated.length?260:180):210):effect.phase==='impact'?460:520;
+    const duration=reduced?1:effect.duration??(mobile?(effect.phase==='impact'?(effect.event.activated.length?260:180):210):effect.phase==='impact'?460:520);
     let frame=0,lastDraw=0;
     const pos=(p:Pos)=>({x:(p.c+.5)*UNIT,y:(p.r+.5)*UNIT});
 
@@ -58,18 +59,6 @@ export function GameEffects({effect,size}:{effect:EffectState|null;size:number})
           else if(fusion.name==='ray-storm'||fusion.name==='royal-chain')for(const target of fusion.converted.slice(0,40)){const q=pos(target);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(q.x,q.y);ctx.stroke()}
           else{ctx.beginPath();ctx.arc(x,y,(fusion.name==='supreme-eclipse'?size*UNIT:2.5*UNIT)*t,0,Math.PI*2);ctx.stroke()}
           for(const target of fusion.bolts){const q=pos(target);ctx.strokeStyle='#dcabff';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(q.x,q.y);ctx.stroke()}ctx.restore();
-        }
-        // Only cells whose pane actually vanished receive glass-specific shards.
-        // The source pane remains underneath during impact and is removed on settle.
-        if(effect.sourceBoard){
-          for(let r=0;r<size;r++)for(let c=0;c<size;c++){
-            if(!effect.sourceBoard[r]?.[c]?.glass||effect.board[r]?.[c]?.glass)continue;
-            const x=(c+.5)*UNIT,y=(r+.5)*UNIT;
-            ctx.save();ctx.translate(x,y);ctx.globalAlpha=1-t;ctx.strokeStyle='#e5fbff';ctx.lineWidth=2;ctx.shadowColor='#8ee8ff';ctx.shadowBlur=mobile?3:8;
-            ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-15,-25);ctx.moveTo(0,0);ctx.lineTo(23,-16);ctx.moveTo(0,0);ctx.lineTo(12,27);ctx.moveTo(0,0);ctx.lineTo(-26,15);ctx.stroke();
-            for(let k=0;k<(mobile?5:8);k++){const angle=k*Math.PI*2/(mobile?5:8),d=8+37*t,px=Math.cos(angle)*d,py=Math.sin(angle)*d+15*t*t;ctx.save();ctx.translate(px,py);ctx.rotate(angle+t*2);ctx.fillStyle=k%2?'rgba(192,244,255,.8)':'rgba(255,255,255,.95)';ctx.beginPath();ctx.moveTo(-4,-7);ctx.lineTo(6,-3);ctx.lineTo(1,8);ctx.closePath();ctx.fill();ctx.restore()}
-            ctx.restore();
-          }
         }
         // Bound particle work on large cascades to keep frame time predictable.
         const visibleHits=effect.event.hits.slice(0,mobile?12:24);
@@ -157,6 +146,21 @@ export function GameEffects({effect,size}:{effect:EffectState|null;size:number})
           ctx.globalAlpha=1;ctx.shadowBlur=0;
         }
       }
+      // Draw glass last, over gold match flashes, so it is unmistakable.
+      if(effect.phase==='impact'&&!reduced){
+        for(const p of brokenGlass(effect.sourceBoard,effect.board)){
+          const {x,y}=pos(p),fracture=Math.max(0,Math.min(1,(t-.28)/.72));
+          const vertices=[[-34,-34],[0,-35],[34,-34],[35,0],[34,34],[0,35],[-34,34],[-35,0]];
+          ctx.save();ctx.globalCompositeOperation='source-over';
+          for(let k=0;k<vertices.length;k++){
+            const a=vertices[k],b=vertices[(k+1)%vertices.length],cx=(a[0]+b[0])/3,cy=(a[1]+b[1])/3;
+            ctx.save();ctx.translate(x+cx*fracture*2.2,y+cy*fracture*2.2+18*fracture*fracture);ctx.rotate((k%2?1:-1)*fracture*.65);ctx.globalAlpha=1-fracture*.88;
+            ctx.fillStyle=k%2?'rgba(144,226,250,.48)':'rgba(213,249,255,.60)';ctx.strokeStyle='rgba(230,253,255,.98)';ctx.lineWidth=2.7;ctx.shadowColor='#8be7ff';ctx.shadowBlur=mobile?3:7;
+            ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+          }
+          ctx.restore();
+        }
+      }
       ctx.restore();
       if(t<1&&!reduced)frame=requestAnimationFrame(draw);
     };
@@ -164,5 +168,5 @@ export function GameEffects({effect,size}:{effect:EffectState|null;size:number})
     return()=>cancelAnimationFrame(frame);
   },[effect,size]);
 
-  return <canvas className="effects-canvas" ref={ref} aria-hidden="true" data-phase={effect?.phase||'idle'} data-broken-glass={effect?.phase==='impact'&&effect.sourceBoard?effect.sourceBoard.reduce((sum,row,r)=>sum+row.filter((g,c)=>g.glass&&!effect.board[r]?.[c]?.glass).length,0):0} data-created={effect?.event.created.map(x=>x.special).join(',')||''} data-specials={effect?.event.activated.map(x=>x.special).join(',')||''}/>;
+  return <canvas className="effects-canvas" ref={ref} aria-hidden="true" data-phase={effect?.phase||'idle'} data-broken-glass={effect?.phase==='impact'&&effect.sourceBoard?brokenGlass(effect.sourceBoard,effect.board).length:0} data-created={effect?.event.created.map(x=>x.special).join(',')||''} data-specials={effect?.event.activated.map(x=>x.special).join(',')||''}/>;
 }
