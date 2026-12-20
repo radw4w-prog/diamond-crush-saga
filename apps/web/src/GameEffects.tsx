@@ -9,16 +9,17 @@ const UNIT=84;
 export function GameEffects({effect,size}:{effect:EffectState|null;size:number}){
   const ref=useRef<HTMLCanvasElement>(null);
   useEffect(()=>{
-    if(!effect||!ref.current)return;
+    if(!ref.current)return;
     const canvas=ref.current,ctx=canvas.getContext('2d',{alpha:true});
     if(!ctx)return;
+    if(!effect){ctx.clearRect(0,0,canvas.width,canvas.height);return;}
     const mobile=window.matchMedia('(max-width: 850px)').matches;
     const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const scale=Math.min(mobile?1.5:2,Math.max(1,window.devicePixelRatio||1));
     canvas.width=Math.round(size*UNIT*scale);
     canvas.height=Math.round(size*UNIT*scale);
     const started=performance.now();
-    const duration=reduced?1:mobile?210:effect.phase==='impact'?470:520;
+    const duration=reduced?1:mobile?(effect.phase==='impact'?(effect.event.activated.length?260:180):210):effect.phase==='impact'?460:520;
     let frame=0,lastDraw=0;
     const pos=(p:Pos)=>({x:(p.c+.5)*UNIT,y:(p.r+.5)*UNIT});
 
@@ -57,6 +58,18 @@ export function GameEffects({effect,size}:{effect:EffectState|null;size:number})
           else if(fusion.name==='ray-storm'||fusion.name==='royal-chain')for(const target of fusion.converted.slice(0,40)){const q=pos(target);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(q.x,q.y);ctx.stroke()}
           else{ctx.beginPath();ctx.arc(x,y,(fusion.name==='supreme-eclipse'?size*UNIT:2.5*UNIT)*t,0,Math.PI*2);ctx.stroke()}
           for(const target of fusion.bolts){const q=pos(target);ctx.strokeStyle='#dcabff';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(q.x,q.y);ctx.stroke()}ctx.restore();
+        }
+        // Only cells whose pane actually vanished receive glass-specific shards.
+        // The source pane remains underneath during impact and is removed on settle.
+        if(effect.sourceBoard){
+          for(let r=0;r<size;r++)for(let c=0;c<size;c++){
+            if(!effect.sourceBoard[r]?.[c]?.glass||effect.board[r]?.[c]?.glass)continue;
+            const x=(c+.5)*UNIT,y=(r+.5)*UNIT;
+            ctx.save();ctx.translate(x,y);ctx.globalAlpha=1-t;ctx.strokeStyle='#e5fbff';ctx.lineWidth=2;ctx.shadowColor='#8ee8ff';ctx.shadowBlur=mobile?3:8;
+            ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-15,-25);ctx.moveTo(0,0);ctx.lineTo(23,-16);ctx.moveTo(0,0);ctx.lineTo(12,27);ctx.moveTo(0,0);ctx.lineTo(-26,15);ctx.stroke();
+            for(let k=0;k<(mobile?5:8);k++){const angle=k*Math.PI*2/(mobile?5:8),d=8+37*t,px=Math.cos(angle)*d,py=Math.sin(angle)*d+15*t*t;ctx.save();ctx.translate(px,py);ctx.rotate(angle+t*2);ctx.fillStyle=k%2?'rgba(192,244,255,.8)':'rgba(255,255,255,.95)';ctx.beginPath();ctx.moveTo(-4,-7);ctx.lineTo(6,-3);ctx.lineTo(1,8);ctx.closePath();ctx.fill();ctx.restore()}
+            ctx.restore();
+          }
         }
         // Bound particle work on large cascades to keep frame time predictable.
         const visibleHits=effect.event.hits.slice(0,mobile?12:24);
@@ -151,5 +164,5 @@ export function GameEffects({effect,size}:{effect:EffectState|null;size:number})
     return()=>cancelAnimationFrame(frame);
   },[effect,size]);
 
-  return <canvas className="effects-canvas" ref={ref} aria-hidden="true" data-phase={effect?.phase||'idle'} data-created={effect?.event.created.map(x=>x.special).join(',')||''} data-specials={effect?.event.activated.map(x=>x.special).join(',')||''}/>;
+  return <canvas className="effects-canvas" ref={ref} aria-hidden="true" data-phase={effect?.phase||'idle'} data-broken-glass={effect?.phase==='impact'&&effect.sourceBoard?effect.sourceBoard.reduce((sum,row,r)=>sum+row.filter((g,c)=>g.glass&&!effect.board[r]?.[c]?.glass).length,0):0} data-created={effect?.event.created.map(x=>x.special).join(',')||''} data-specials={effect?.event.activated.map(x=>x.special).join(',')||''}/>;
 }
