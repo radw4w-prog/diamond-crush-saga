@@ -584,3 +584,5 @@ button:focus-visible, a:focus-visible, input:focus-visible, canvas:focus-visible
 @keyframes world-transition-enter{from{opacity:0;filter:brightness(2)}to{opacity:1;filter:brightness(1)}}@keyframes world-stars{from{opacity:.5;transform:scale(.95)}to{opacity:1;transform:scale(1.05)}}@keyframes world-portal{from{box-shadow:0 0 0 8px #a77bdd70,0 0 30px #bba9ff88}to{box-shadow:0 0 0 10px #a77bdd70,0 0 65px #bba9ffdd}}@keyframes world-mascot{from{transform:translateY(0) rotate(-7deg)}to{transform:translateY(-14px) rotate(6deg)}}
 @media(prefers-reduced-motion:reduce){.world-transition,.world-transition-stars,.world-transition-portal,.world-transition-mascot{animation:none!important}}
 @media(max-height:520px) and (orientation:landscape){.world-transition{gap:4px;padding:8px}.world-transition-portal{height:35dvh;width:35dvh}.world-transition h2{font-size:23px}.world-transition-stars{top:2%;font-size:20px}.world-transition p{font-size:12px}}
+
+.world-tip-v63{margin:8px auto!important;max-width:340px;font-size:12px!important;line-height:1.35;color:#f7e7c2!important}

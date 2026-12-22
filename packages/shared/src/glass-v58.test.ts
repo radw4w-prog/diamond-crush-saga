@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {glassForLevel,goalsFor,levelFor,levelForV57,makeBoard,matches,remainingGlass,replayActions,replaySwaps,resolveBoard,shuffleBoard,swap,validMoves,type Board} from './index';
+import {glassForLevel,goalsFor,levelForV58 as levelFor,levelForV57,makeBoard,matches,remainingGlass,replayActions,replaySwaps,resolveBoard,shuffleBoard,swap,validMoves,type Board} from './index';
 import {settleAroundObstacles} from './gravity-v58';
 function fixture(n=7):Board{return Array.from({length:n},(_,r)=>Array.from({length:n},(_,c)=>({id:r*n+c,kind:(r*2+c)%6})))}
 describe('V58 glass and blocked-cell gravity',()=>{
