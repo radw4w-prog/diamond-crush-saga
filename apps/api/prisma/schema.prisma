@@ -20,6 +20,8 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   facebookIdentity FacebookIdentity?
+  progressSnapshot ProgressSnapshot?
+  progressSnapshotOps ProgressSnapshotOp[]
   progress LevelProgress[]
   sessions GameSession[]
   replayRuns ReplayRun[]
@@ -131,4 +133,26 @@ model FacebookLoginAttempt {
   userId String?
   expiresAt DateTime
   @@index([expiresAt])
+}
+
+// Separate, feature-flagged backup experiment. Not the existing economy or level progress.
+model ProgressSnapshot {
+  userId    String   @id
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  revision  Int      @default(1)
+  payload   String
+  updatedAt DateTime @updatedAt
+}
+
+model ProgressSnapshotOp {
+  userId           String
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  operationId      String
+  expectedRevision Int
+  appliedRevision  Int
+  payload          String
+  createdAt        DateTime @default(now())
+
+  @@id([userId, operationId])
+  @@index([userId, createdAt])
 }

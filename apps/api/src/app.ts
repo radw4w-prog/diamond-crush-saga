@@ -1,3 +1,4 @@
+import {createProgressSnapshotRouter} from './progress-snapshot';
 import {facebookLoginRouter} from './facebook-login';
 import {effectiveLevel} from './level-config';
 import {createEconomyLabRouter} from './economy-lab';
@@ -10,6 +11,7 @@ type AuthRequest=Request&{userId?:string;role?:string};function auth(req:AuthReq
 app.get('/api/version',wrap(async(_q,r)=>r.json({version:'1.0.0',config:await db.gameConfig.findUnique({where:{id:1}})})));app.get('/api/health',(_q,r)=>r.json({ok:true}));const authLimit=rateLimit({windowMs:15*60*1000,limit:30,standardHeaders:true,legacyHeaders:false});app.use('/api/auth',authLimit);const creds=z.object({email:z.string().email().max(254).transform(s=>s.toLowerCase()),password:z.string().min(8).max(128),username:z.string().min(2).max(30).optional()});
 app.post('/api/auth/register',wrap(async(req,res)=>{const d=creds.parse(req.body);if(await db.user.findUnique({where:{email:d.email}}))return res.status(409).json({error:'Email already registered'});const u=await db.user.create({data:{email:d.email,username:d.username||d.email.split('@')[0],passwordHash:await bcrypt.hash(d.password,12)}});return res.json({token:jwt.sign({role:u.role},secret,{subject:u.id,expiresIn:'7d'}),user:safe(u)});}));app.post('/api/auth/login',wrap(async(req,res)=>{const d=creds.parse(req.body),u=await db.user.findUnique({where:{email:d.email}});if(!u||u.banned||!await bcrypt.compare(d.password,u.passwordHash))return res.status(401).json({error:'Invalid credentials or account disabled'});return res.json({token:jwt.sign({role:u.role},secret,{subject:u.id,expiresIn:'7d'}),user:safe(u)});}));
 app.use('/api/auth/facebook',facebookLoginRouter(db,secret));
+app.use('/api/progress-snapshot',auth,createProgressSnapshotRouter(db));
 app.use('/api/economy-lab',auth,createEconomyLabRouter(db));
 app.use('/api/replay-preview',auth,createReplayPreviewRouter(db,secret));
 app.use('/api/replay-runs',auth,createReplayRunRouter(db));
